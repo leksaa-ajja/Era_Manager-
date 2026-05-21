@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Environment variables (CRITICAL: contains secrets - NEVER commit!)
+.env
+.env.local
+.env.*.local
+
+# Configuration with credentials (redacted - use .env instead)
+config.local.js
+config.backup.js
+
+# Auto-generated files
+emoji-cache.json
+emoji-manifest.json
+*.cache
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+*.temp
+
+# Build files
+dist/
+build/
+
+# Test files
+test/
+*.test.js
+
+# Music card cache
+*.png.tmp
+song-banner-*
+
+# Security - prevent accidental credential leaks
+*credentials*
+*secret*
+*.pem
+*.key
