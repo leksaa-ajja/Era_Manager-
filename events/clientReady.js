@@ -25,6 +25,23 @@ module.exports = async (client) => {
             );
             
             console.log(`${colors.cyan}[ REST ]${colors.reset} ${colors.green}${lang.console?.events?.rest?.commandsRegistered?.replace('{count}', commandsArray.length) || `Successfully registered ${commandsArray.length} application (/) commands globally ✅`}${colors.reset}`);
+
+            // Remove outdated guild-scoped /customize overrides. They take
+            // precedence over global commands and can keep old subcommands visible.
+            let removedCustomizeOverrides = 0;
+            for (const guild of client.guilds.cache.values()) {
+                try {
+                    const guildCommands = await rest.get(Routes.applicationGuildCommands(client.user.id, guild.id));
+                    const oldCustomize = guildCommands.find(command => command.name === 'customize');
+                    if (oldCustomize) {
+                        await rest.delete(Routes.applicationGuildCommand(client.user.id, guild.id, oldCustomize.id));
+                        removedCustomizeOverrides++;
+                    }
+                } catch (cleanupError) {
+                    console.warn(`[ REST ] Could not clean guild command override in ${guild.id}: ${cleanupError.message}`);
+                }
+            }
+            console.log(`[ REST ] Removed ${removedCustomizeOverrides} outdated guild-scoped /customize override(s).`);
         } catch (error) {
             console.error(`${colors.cyan}[ REST ]${colors.reset} ${colors.red}${lang.console?.events?.rest?.commandsFailed || 'Failed to register commands ❌'}${colors.reset}`);
             console.error(`${colors.gray}${lang.console?.events?.rest?.error?.replace('{message}', error.message) || `Error: ${error.message}`}${colors.reset}`);
