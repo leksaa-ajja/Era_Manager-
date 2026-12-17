@@ -36,15 +36,15 @@ module.exports = {
   },
   
   nodes: [
-    {
-      name: process.env.LAVALINK_NODE1_NAME || "CrateHost Free",
-      password: process.env.LAVALINK_NODE1_PASSWORD || "",
-      host: process.env.LAVALINK_NODE1_HOST || "lavalink-free.cratehost.in",
-      port: parseInt(process.env.LAVALINK_NODE1_PORT, 10) || 443,
-      secure: process.env.LAVALINK_NODE1_SECURE !== "false"
-    },
+    ...(process.env.LAVALINK_NODE1_HOST && process.env.LAVALINK_NODE1_PASSWORD ? [{
+      name: process.env.LAVALINK_NODE1_NAME || "Primary Node",
+      password: process.env.LAVALINK_NODE1_PASSWORD,
+      host: process.env.LAVALINK_NODE1_HOST,
+      port: parseInt(process.env.LAVALINK_NODE1_PORT, 10) || 2333,
+      secure: process.env.LAVALINK_NODE1_SECURE === "true"
+    }] : []),
     ...(process.env.LAVALINK_NODE2_HOST && process.env.LAVALINK_NODE2_PASSWORD ? [{
-      name: process.env.LAVALINK_NODE2_NAME || "Lavalink Node 2",
+      name: process.env.LAVALINK_NODE2_NAME || "Fallback Node",
       password: process.env.LAVALINK_NODE2_PASSWORD,
       host: process.env.LAVALINK_NODE2_HOST,
       port: parseInt(process.env.LAVALINK_NODE2_PORT, 10) || 2333,
