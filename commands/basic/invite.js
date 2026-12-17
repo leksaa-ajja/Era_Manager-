@@ -53,7 +53,7 @@ module.exports = {
             const supportLink = /^https?:\/\//i.test(config.SupportServer || "") ? config.SupportServer : null;
             
             // Website link
-            const websiteLink = "https://github.com/leksaa-ajja/RINA-MUSIC";
+            const websiteLink = "https://github.com/leksaa-ajja/Era_Manager-";
 
             // Main invite card
             const inviteContainer = buildPaleCard(
