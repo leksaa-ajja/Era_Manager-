@@ -139,35 +139,61 @@ module.exports = async (client, message) => {
 
             if (!content) {
                 const {
-                    ActionRowBuilder,
-                    ButtonBuilder,
-                    ButtonStyle,
-                    MessageFlags
+                    ActionRowBuilder, ButtonBuilder, ButtonStyle,
+                    ContainerBuilder, MediaGalleryBuilder, AttachmentBuilder, MessageFlags
                 } = require('discord.js');
+                const fs = require('fs');
+                const path = require('path');
                 const { getEmoji, getButtonEmoji } = require('../UI/emojis/emoji');
-                const { buildPaleCard } = require('../utils/responseHandler');
                 const config = require('../config');
 
-                const inviteLink = `https://discord.com/oauth2/authorize?client_id=${client.user.id}&permissions=5953445332643776&scope=bot%20applications.commands`;
+                const inviteLink = 'https://discord.com/oauth2/authorize?client_id=' + client.user.id + '&permissions=5953445332643776&scope=bot%20applications.commands';
                 const configuredSupport = String(config.SupportServer || '');
-                const supportLink = configuredSupport.startsWith('https://') || configuredSupport.startsWith('http://')
-                    ? configuredSupport
-                    : 'https://discord.gg/HFxkY3md6R';
+                const supportLink = /^https?:\/\//i.test(configuredSupport) ? configuredSupport : 'https://discord.gg/HFxkY3md6R';
+                const icon = key => getEmoji(key, client) || '';
 
-                const welcome = buildPaleCard(`${getEmoji('music', client)} Welcome to Era !`, [
-                    'Your music companion on Discord.\nHigh-quality music playback with a smooth, simple experience.',
-                    `${getEmoji('play', client)} **Quick Start:** \`/play\` to start listening\n` +
-                    `${getEmoji('help', client)} **Browse Commands:** \`/help\` for the full command list\n` +
-                    `${getEmoji('tools', client)} **Fix Player:** \`/forcefix\` for voice connection troubleshooting\n` +
-                    `${getEmoji('support', client)} **Get Support:** \`/support\` for help and support server`,
-                    `**Why Era !?**\n${getEmoji('music', client)} Music playback and queue controls\n${getEmoji('playlist', client)} Playlist management\n${getEmoji('settings', client)} Audio filters and playback settings\n${getEmoji('uptime', client)} 24/7 playback option`
-                ]);
+                const container = new ContainerBuilder()
+                    .addTextDisplayComponents(text => text.setContent('## ' + icon('music') + ' Welcome to Era !'))
+                    .addSeparatorComponents(separator => separator)
+                    .addTextDisplayComponents(text => text.setContent(
+                        'Your music companion on Discord.\nHigh-quality music playback, smooth controls and a simple listening experience.'
+                    ));
+
+                const bannerPath = path.join(__dirname, '../banner.jpg');
+                const files = [];
+                if (fs.existsSync(bannerPath)) {
+                    files.push(new AttachmentBuilder(bannerPath, { name: 'era-banner.jpg' }));
+                    container
+                        .addSeparatorComponents(separator => separator)
+                        .addMediaGalleryComponents(new MediaGalleryBuilder().addItems(item => item
+                            .setURL('attachment://era-banner.jpg')
+                            .setDescription('Era ! music bot banner')
+                        ));
+                }
+
+                container
+                    .addSeparatorComponents(separator => separator)
+                    .addTextDisplayComponents(text => text.setContent(
+                        '### ' + icon('play') + ' Quick Start\n' +
+                        icon('play') + ' **Play Music:** /play\n' +
+                        icon('help') + ' **Browse Commands:** /help\n' +
+                        icon('tools') + ' **Fix Player:** /forcefix\n' +
+                        icon('queue') + ' **View Queue:** /queue'
+                    ))
+                    .addSeparatorComponents(separator => separator)
+                    .addTextDisplayComponents(text => text.setContent(
+                        '### ' + icon('music') + ' Why Era !?\n' +
+                        icon('headphone') + ' High-quality music playback\n' +
+                        icon('playlist') + ' Queue and playlist management\n' +
+                        icon('settings') + ' Audio filters and playback controls\n' +
+                        icon('uptime') + ' 24/7 playback support'
+                    ));
 
                 const inviteButton = new ButtonBuilder()
                     .setLabel('Invite Era !')
                     .setStyle(ButtonStyle.Link)
                     .setURL(inviteLink);
-                const inviteEmoji = getButtonEmoji('link', client) || getButtonEmoji('bot', client);
+                const inviteEmoji = getButtonEmoji('link', client);
                 if (inviteEmoji) inviteButton.setEmoji(inviteEmoji);
 
                 const supportButton = new ButtonBuilder()
@@ -177,9 +203,13 @@ module.exports = async (client, message) => {
                 const supportEmoji = getButtonEmoji('support', client);
                 if (supportEmoji) supportButton.setEmoji(supportEmoji);
 
-                const row = new ActionRowBuilder().addComponents(inviteButton, supportButton);
+                container
+                    .addSeparatorComponents(separator => separator)
+                    .addActionRowComponents(new ActionRowBuilder().addComponents(inviteButton, supportButton));
+
                 return message.reply({
-                    components: [welcome, row],
+                    components: [container],
+                    files,
                     flags: MessageFlags.IsComponentsV2,
                     allowedMentions: { repliedUser: false }
                 }).catch(error => {
