@@ -6,7 +6,7 @@ const config = require("./config.js");
 const { getEmoji, getButtonEmoji } = require('./UI/emojis/emoji');
 const colors = require('./UI/colors/colors');
 const axios = require('axios');
-const { autoplayCollection, playlistCollection } = require('./mongodb.js');
+const { getAutoplaySettings, playlistCollection } = require('./mongodb.js');
 const { initializeLavalinkManager, getLavalinkManager } = require('./lavalink.js');
 const { cardFromMessage, safeDeferUpdate } = require('./utils/responseHandler.js');
 
@@ -693,7 +693,7 @@ async function initializePlayer(client) {
         clearTrackMediaCache(guildId);
     
         try {
-            const settings = await autoplayCollection.findOne({ guildId });
+            const settings = await getAutoplaySettings(guildId);
             const is24_7 = settings?.twentyfourseven;
     
             if (settings?.autoplay) {
