@@ -21,20 +21,6 @@ module.exports = {
             if (!deferred && !interaction.deferred && !interaction.replied) return;
             const lang = await getLang(interaction.guildId);
 
-            if (interaction.guild.ownerId !== interaction.user.id) {
-                const errorContainer = buildPaleCard(
-                    `${getEmoji('error')} ${sanitizeTitle(lang.utility.twentyfourseven.accessDenied.title, 'Access Denied')}`,
-                    [lang.utility.twentyfourseven.accessDenied.message]
-                );
-
-                const reply = await interaction.editReply({
-                    components: [errorContainer],
-                    flags: MessageFlags.IsComponentsV2,
-                });
-                setTimeout(() => reply.delete().catch(() => {}), 3000);
-                return reply;
-            }
-
             const enable = interaction.options.getBoolean('enable');
             const guildId = interaction.guild.id;
 
