@@ -69,7 +69,7 @@ module.exports = {
                     `${getEmoji('support')} ${t.links.supportServer.title}`,
                     t.links.supportServer.description,
                     withExternalHint(t.links.supportServer.link.replace('{url}', supportServerLink))
-                ],
+                ].join('\\n'),
                 [
                     `${getEmoji('info')} ${t.footer.version.replace(/\{botName\}/gi, client.user.username)}`
                 ].join('\n')
