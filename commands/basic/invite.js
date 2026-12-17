@@ -34,7 +34,6 @@ module.exports = {
                 buttons: {
                     invite: "Invite Bot",
                     support: "Support Server",
-                    website: "Website"
                 },
                 footer: "Thank you for using Era Manager!"
             };
@@ -52,9 +51,6 @@ module.exports = {
             // Support server link (from config or fallback)
             const supportLink = /^https?:\/\//i.test(config.SupportServer || "") ? config.SupportServer : null;
             
-            // Website link
-            const websiteLink = "https://github.com/leksaa-ajja/Era_Manager-";
-
             // Main invite card
             const inviteContainer = buildPaleCard(
                 `${botIcon} ${sanitizeTitle(t.title, 'Invite Bot')}`,
@@ -107,13 +103,6 @@ module.exports = {
                 buttonComponents.push(supportButton);
             }
 
-            const websiteButton = new ButtonBuilder()
-                .setLabel(t.buttons.website)
-                .setStyle(ButtonStyle.Link)
-                .setURL(websiteLink);
-            const websiteEmoji = getButtonEmoji('github') || getButtonEmoji('link');
-            if (websiteEmoji) websiteButton.setEmoji(websiteEmoji);
-            buttonComponents.push(websiteButton);
             const buttonRow = new ActionRowBuilder().addComponents(buttonComponents);
 
             const response = await interaction.editReply({
