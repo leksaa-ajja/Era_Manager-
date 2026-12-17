@@ -86,7 +86,7 @@ module.exports = {
             }
             const player = getPlayer(client, interaction.guildId);
             if (player && player.voiceChannel !== interaction.member.voice.channelId) {
-                return interaction.editReply({ components: [buildPaleCard('🔒 Wrong Voice Channel', ['Join the same voice channel as Era ! to use the audio troubleshooter.'])], flags: MessageFlags.IsComponentsV2 });
+                return interaction.editReply({ components: [buildPaleCard('🔒 Wrong Voice Channel', ['Join the same voice channel as ! ꜱᴏɴɪᴄ 💤 to use the audio troubleshooter.'])], flags: MessageFlags.IsComponentsV2 });
             }
             return interaction.editReply({ components: makePanel(), flags: MessageFlags.IsComponentsV2 });
         } catch (error) {
@@ -99,7 +99,7 @@ module.exports = {
         const memberVoiceId = member?.voice?.channelId;
         const player = getPlayer(client, interaction.guildId);
         if (!memberVoiceId) return interaction.reply({ content: 'Join the bot voice channel first.', flags: MessageFlags.Ephemeral }).catch(() => {});
-        if (player && player.voiceChannel !== memberVoiceId) return interaction.reply({ content: 'You must be in the same voice channel as Era !.', flags: MessageFlags.Ephemeral }).catch(() => {});
+        if (player && player.voiceChannel !== memberVoiceId) return interaction.reply({ content: 'You must be in the same voice channel as ! ꜱᴏɴɪᴄ 💤.', flags: MessageFlags.Ephemeral }).catch(() => {});
 
         if (action === 'region') {
             const channel = interaction.guild.channels.cache.get(memberVoiceId);
@@ -118,7 +118,7 @@ module.exports = {
             }
             const selected = interaction.values[0];
             const rtcRegion = selected === 'automatic' ? null : selected;
-            await channel.edit({ rtcRegion, reason: 'Voice region changed through Era ! forcefix' });
+            await channel.edit({ rtcRegion, reason: 'Voice region changed through ! ꜱᴏɴɪᴄ 💤 forcefix' });
             const label = REGIONS.find(region => region.value === selected)?.label || selected;
             return interaction.update({ content: '✅ Voice region changed to **' + label + '**.', components: [] });
         }
