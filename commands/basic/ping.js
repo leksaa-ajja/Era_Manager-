@@ -53,7 +53,7 @@ module.exports = {
       const sections = [
         [
           t.header.title,
-          t.header.botName.replace('{botName}', client.user.username)
+          t.header.botName.replace(/\{botName\}/gi, client.user.username)
         ].join('\n'),
         [
           `${getEmoji('ping')} ${t.metrics.responseTime.replace('{latency}', latency)}`,
@@ -63,7 +63,7 @@ module.exports = {
           connectionSpeed
         ].join('\n'),
         [
-          `${getEmoji('info')} ${t.footer.version}`
+          `${getEmoji('info')} ${t.footer.version.replace(/\{botName\}/gi, client.user.username)}`
         ].join('\n')
       ];
 
