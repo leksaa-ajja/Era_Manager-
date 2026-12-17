@@ -1136,11 +1136,16 @@ async function handleInteraction(client, i, player, channel) {
 
                 await sendEmbed(channel, '✅ **Added to Favorites.**');
             } catch (error) {
-                const result = saveSongToRuntime(serverId, userId, playlistName, current.uri);
-                console.warn(`[ MUSIC PANEL ] Favorite saved to runtime memory after database error: ${error.message}`);
-                await sendEmbed(channel, result.alreadySaved
-                    ? 'ℹ️ **This song is already in your Favorites (session only).**'
-                    : '⭐ **Added to Favorites for this session. Database is unavailable, so it will not survive a restart.**');
+                const fallbackTrack = player?.current?.info;
+                if (fallbackTrack?.uri) {
+                    const result = saveSongToRuntime(channel.guild.id, i.user.id, PLAYER_FAVORITES_NAME, fallbackTrack.uri);
+                    console.warn(`[ MUSIC PANEL ] Favorite saved to runtime memory after database error: ${error.message}`);
+                    await sendEmbed(channel, result.alreadySaved
+                        ? 'ℹ️ **This song is already in your Favorites (session only).**'
+                        : '⭐ **Added to Favorites for this session. Database is unavailable, so it will not survive a restart.**');
+                } else {
+                    await sendEmbed(channel, '⚠️ **Failed to add favorite: no active song is available.**');
+                }
             }
             break;
         }
