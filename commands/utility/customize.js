@@ -10,7 +10,7 @@ const data = new SlashCommandBuilder()
   .setName('customize')
   .setDescription('Open the interactive server profile customizer');
 
-// Adapted from Nexa Music's server-profile customization backend.
+// Adapted from the server-profile customization backend.
 // Discord applies these style fields to the bot's profile in this guild only.
 const typefaces = {
   Bangers: 1, BioRhyme: 2, Sakura: 3, Rounded: 4, Compagnon: 5, Modern: 6,
