@@ -30,7 +30,7 @@ module.exports = async (client, interaction) => {
       }
 
       const requiredPermissions = command.permissions || "0x0000000000000800";
-      if (!interaction?.member?.permissions?.has(requiredPermissions)) {
+      if (!command.ownerOnly && !interaction?.member?.permissions?.has(requiredPermissions)) {
         return interaction?.reply({ 
           content: lang?.events?.interactionCreate?.noPermission || 'You do not have permission to use this command.', 
           flags: MessageFlags.Ephemeral 
