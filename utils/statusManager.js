@@ -25,6 +25,9 @@ class StatusManager {
             if (playerInfo && playerInfo.playing && playerInfo.title) {
                 await this.setPlayingStatus(playerInfo.title);
                 await this.setVoiceChannelStatus(guildId, playerInfo.title);
+            } else if (this.client.riffy?.players?.get(guildId)?.voiceChannel) {
+                await this.setDefaultStatus();
+                await this.setVoiceChannelStatus(guildId, null);
             } else {
                 await this.setDefaultStatus();
                 await this.clearVoiceChannelStatus(guildId);
@@ -61,15 +64,16 @@ class StatusManager {
         }, 30000);
     }
 
-    async setVoiceChannelStatus(guildId, trackTitle) {
+    async setVoiceChannelStatus(guildId, trackTitle = null, channelId = null) {
         try {
             const player = this.client.riffy?.players?.get(guildId);
-            if (!player || !player.voiceChannel) return;
+            const targetChannelId = channelId || player?.voiceChannel;
+            if (!targetChannelId) return;
 
             const guild = this.client.guilds.cache.get(guildId);
             if (!guild) return;
 
-            const voiceChannel = guild.channels.cache.get(player.voiceChannel);
+            const voiceChannel = guild.channels.cache.get(targetChannelId);
             if (!voiceChannel) return;
         
             if (!this.voiceChannelData.has(voiceChannel.id)) {
@@ -86,11 +90,15 @@ class StatusManager {
                 return;
             }
 
-            const statusText = `🎵 ${trackTitle}`;
+            const { getEmoji } = require('../UI/emojis/emoji.js');
+            const musicEmoji = getEmoji('music', this.client) || '🎵';
+            const statusText = trackTitle
+                ? `${musicEmoji} ${trackTitle}`
+                : `${musicEmoji} Use /play to get started music.`;
         
             let success = await this.createVoiceStatusAPI(voiceChannel.id, statusText);
             if (success) return;
-            success = await this.createChannelTopic(voiceChannel, trackTitle);
+            if (trackTitle) success = await this.createChannelTopic(voiceChannel, trackTitle);
             if (success) return;
         } catch (error) {
             console.error(`❌ Voice channel status creation failed: ${error.message}`);
