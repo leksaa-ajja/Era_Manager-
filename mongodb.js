@@ -51,11 +51,11 @@ async function grantPrefixUser(guildId, userId) {
     runtimePrefixUsers.add(key);
     if (!prefixUserCollection) return { persisted: false };
     try {
-        await prefixUserCollection.updateOne(
+        await withDatabaseTimeout(prefixUserCollection.updateOne(
             { guildId, userId },
             { $set: { guildId, userId, grantedAt: new Date() } },
             { upsert: true }
-        );
+        ));
         return { persisted: true };
     } catch (error) {
         console.warn(`[ DATABASE ] No-prefix access is runtime-only for ${userId} in ${guildId}: ${error.message}`);
@@ -68,7 +68,7 @@ async function hasPrefixAccess(guildId, userId) {
     if (runtimePrefixUsers.has(key)) return true;
     if (!prefixUserCollection) return false;
     try {
-        const record = await prefixUserCollection.findOne({ guildId, userId }, { projection: { _id: 1 } });
+        const record = await withDatabaseTimeout(prefixUserCollection.findOne({ guildId, userId }, { projection: { _id: 1 } }));
         if (record) runtimePrefixUsers.add(key);
         return Boolean(record);
     } catch (error) {
