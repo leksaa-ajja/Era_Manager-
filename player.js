@@ -1011,12 +1011,27 @@ async function handleInteraction(client, i, player, channel) {
             player.queue.clear();
             await sendEmbed(channel, t.controls?.queueCleared || "🗑️ **Queue has been cleared!**");
             break;
-        case 'stopTrack':
+        case 'stopTrack': {
+            if (!player || player.destroyed) {
+                await sendEmbed(channel, t.controls?.playerDestroyed || '❌ **Player is not available!**');
+                break;
+            }
+            const settings = await getAutoplaySettings(player.guildId).catch(() => ({}));
+            const is24_7 = settings?.twentyfourseven === true;
             await cleanupTrackMessages(client, player);
+            player.queue.clear();
             player.stop();
-            player.destroy();
-            await sendEmbed(channel, t.controls?.playbackStopped || '⏹️ **Playback has been stopped and player destroyed!**');
+            if (!is24_7) {
+                player.destroy();
+            }
+            await sendEmbed(
+                channel,
+                is24_7
+                    ? '⏹️ **Playback stopped. 24/7 mode is enabled, so I will stay in the voice channel.**'
+                    : (t.controls?.playbackStopped || '⏹️ **Playback stopped and the player disconnected.**')
+            );
             break;
+        }
         case 'togglePlayback':
             try {
                 if (!player || player.destroyed) {
