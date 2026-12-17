@@ -95,7 +95,7 @@ client.on("clientReady", async () => {
     const activityType = ActivityType[config.activityType] ?? ActivityType.Watching;
     client.user.setPresence({
         status: "idle",
-        activities: [{ name: config.activityName || "Era Development | Era Manager", type: activityType }]
+        activities: [{ name: config.activityName || "! ꜱᴏɴɪᴄ 💤 | Music", type: activityType }]
     });
     console.log(`${colors.cyan}[ SYSTEM ]${colors.reset} ${colors.green}${lang.console?.bot?.clientLogged?.replace('{tag}', client.user.tag) || `Client logged as ${client.user.tag}`}${colors.reset}`);
     console.log(`${colors.cyan}[ MUSIC ]${colors.reset} ${colors.green}${lang.console?.bot?.musicSystemReady || 'Riffy Music System Ready 🎵'}${colors.reset}`);
