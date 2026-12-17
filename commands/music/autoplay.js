@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { autoplayCollection } = require('../../mongodb.js');
+const { setAutoplaySetting } = require('../../mongodb.js');
 const { sendSuccessResponse, handleCommandError, safeDeferReply } = require('../../utils/responseHandler.js');
 const { getLang } = require('../../utils/languageLoader');
 
@@ -24,11 +24,7 @@ module.exports = {
             const enable = interaction.options.getBoolean('enable');
             const guildId = interaction.guild.id;
 
-            await autoplayCollection.updateOne(
-                { guildId },
-                { $set: { autoplay: enable } },
-                { upsert: true }
-            );
+            const settingResult = await setAutoplaySetting(guildId, 'autoplay', enable);
 
             const content = enable 
                 ? t.enabled.title + '\n\n' + t.enabled.message + '\n\n' + t.enabled.note
@@ -36,7 +32,7 @@ module.exports = {
 
             return await sendSuccessResponse(
                 interaction,
-                content,
+                content + (settingResult.persisted ? '' : '\n\n⚠️ This setting is active only until the bot restarts because the database is unavailable.'),
                 enable ? '#00ff00' : '#ff0000'
             );
 
