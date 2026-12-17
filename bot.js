@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits } = require("discord.js");
+const { Client, GatewayIntentBits, ActivityType } = require("discord.js");
 const config = require("./config.js");
 const fs = require("fs");
 const path = require('path');
@@ -92,6 +92,11 @@ initializePlayer(client).catch(error => {
 
 client.on("clientReady", async () => {
     const lang = getLangSync();
+    const activityType = ActivityType[config.activityType] ?? ActivityType.Watching;
+    client.user.setPresence({
+        status: config.activityStatus || "idle",
+        activities: [{ name: config.activityName || "Era Development | Era Manager", type: activityType }]
+    });
     console.log(`${colors.cyan}[ SYSTEM ]${colors.reset} ${colors.green}${lang.console?.bot?.clientLogged?.replace('{tag}', client.user.tag) || `Client logged as ${client.user.tag}`}${colors.reset}`);
     console.log(`${colors.cyan}[ MUSIC ]${colors.reset} ${colors.green}${lang.console?.bot?.musicSystemReady || 'Riffy Music System Ready 🎵'}${colors.reset}`);
    
@@ -221,9 +226,13 @@ client.login(config.TOKEN || process.env.TOKEN).catch((e) => {
   console.log(`${colors.cyan}[ TOKEN ]${colors.reset} ${colors.red}${lang.console?.bot?.tokenAuthFailed || 'Authentication Failed ❌'}${colors.reset}`);
   console.log(`${colors.gray}${lang.console?.bot?.tokenError || 'Error: Turn On Intents or Reset New Token'}${colors.reset}`);
 });
-connectToDatabase().then(() => {
+connectToDatabase().then((connected) => {
   const lang = getLangSync();
-  console.log(`${colors.cyan}[ DATABASE ]${colors.reset} ${colors.green}${lang.console?.bot?.databaseOnline || 'MongoDB Online ✅'}${colors.reset}`);
+  if (connected) {
+    console.log(`${colors.cyan}[ DATABASE ]${colors.reset} ${colors.green}${lang.console?.bot?.databaseOnline || 'MongoDB Online ✅'}${colors.reset}`);
+  } else {
+    console.warn(`${colors.cyan}[ DATABASE ]${colors.reset} ${colors.yellow}MongoDB Skipped — MONGODB_URI is not configured.${colors.reset}`);
+  }
 }).catch((err) => {
   const lang = getLangSync();
   console.log('\n' + '─'.repeat(40));
