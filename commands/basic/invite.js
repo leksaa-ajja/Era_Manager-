@@ -47,13 +47,13 @@ module.exports = {
             const config = require('../../config.js');
 
             // Bot invite link with your permissions
-            const inviteLink = `https://discord.com/oauth2/authorize?client_id=${client.user.id}&permissions=5953445332643776&integration_type=0&scope=bot`;
+            const inviteLink = `https://discord.com/oauth2/authorize?client_id=${client.user.id}&permissions=5953445332643776&scope=bot%20applications.commands`;
             
             // Support server link (from config or fallback)
-            const supportLink = config.SupportServer || null;
+            const supportLink = /^https?:\\/\\//i.test(config.SupportServer || "") ? config.SupportServer : null;
             
             // Website link
-            const websiteLink = "https://github.com/Shadow-Black-YT";
+            const websiteLink = "https://github.com/leksaa-ajja/RINA-MUSIC";
 
             // Main invite card
             const inviteContainer = buildPaleCard(
@@ -95,12 +95,17 @@ module.exports = {
             const inviteEmoji = getButtonEmoji('link') || getButtonEmoji('bot');
             if (inviteEmoji) inviteButton.setEmoji(inviteEmoji);
 
-            const supportButton = new ButtonBuilder()
-                .setLabel(t.buttons.support)
-                .setStyle(ButtonStyle.Link)
-                .setURL(supportLink);
-            const supportEmoji = getButtonEmoji('support') || getButtonEmoji('users');
-            if (supportEmoji) supportButton.setEmoji(supportEmoji);
+            const buttonComponents = [inviteButton];
+
+            if (supportLink) {
+                const supportButton = new ButtonBuilder()
+                    .setLabel(t.buttons.support)
+                    .setStyle(ButtonStyle.Link)
+                    .setURL(supportLink);
+                const supportEmoji = getButtonEmoji('support') || getButtonEmoji('users');
+                if (supportEmoji) supportButton.setEmoji(supportEmoji);
+                buttonComponents.push(supportButton);
+            }
 
             const websiteButton = new ButtonBuilder()
                 .setLabel(t.buttons.website)
@@ -108,11 +113,7 @@ module.exports = {
                 .setURL(websiteLink);
             const websiteEmoji = getButtonEmoji('github') || getButtonEmoji('link');
             if (websiteEmoji) websiteButton.setEmoji(websiteEmoji);
-
-            const buttonComponents = [inviteButton, websiteButton];
-            if (supportLink) {
-                buttonComponents.splice(1, 0, supportButton);
-            }
+            buttonComponents.push(websiteButton);
             const buttonRow = new ActionRowBuilder().addComponents(buttonComponents);
 
             const response = await interaction.editReply({
