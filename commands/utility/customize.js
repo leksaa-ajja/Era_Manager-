@@ -198,6 +198,10 @@ async function replyCard(interaction, title, sections, options = {}) {
         flags: MessageFlags.IsComponentsV2 | (options.ephemeral === false ? 0 : MessageFlags.Ephemeral)
     };
     if (options.files?.length) payload.files = options.files;
+    if (interaction.deferred || interaction.replied) {
+        payload.flags = MessageFlags.IsComponentsV2;
+        return interaction.editReply(payload);
+    }
     return interaction.reply(payload);
 }
 
@@ -211,6 +215,7 @@ async function requireManageNicknames(interaction) {
 
 async function attachmentToDataUri(attachment, label) {
     if (!attachment) return null;
+    if (attachment.size > MAX_IMAGE_BYTES) throw new Error(`${label} must be smaller than 8 MB.`);
     const url = new URL(attachment.url);
     if (!['cdn.discordapp.com', 'media.discordapp.net'].includes(url.hostname)) {
         throw new Error(`${label} must be a Discord attachment.`);
@@ -298,6 +303,7 @@ module.exports = {
             }
             if (aboutMe !== null) body.bio = aboutMe;
             try {
+                await interaction.deferReply({ flags: MessageFlags.Ephemeral });
                 if (avatar) body.avatar = await attachmentToDataUri(avatar, 'Avatar');
                 if (banner) body.banner = await attachmentToDataUri(banner, 'Banner');
                 await client.rest.patch(`/guilds/${interaction.guildId}/members/@me`, {
@@ -312,7 +318,7 @@ module.exports = {
                 return replyCard(interaction, `${getEmoji('success')} Server Profile Updated`, [
                     ...applied,
                     'These changes apply **only in this server**. The global bot profile and its profile in other servers are not changed.'
-                ], { ephemeral: false });
+                ]);
             } catch (error) {
                 return replyCard(interaction, `${getEmoji('error')} Profile Update Failed`, [apiErrorMessage(error)]);
             }
