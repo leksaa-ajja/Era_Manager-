@@ -19,5 +19,9 @@ jobs:
       - name: Check changed command and entry files
         run: |
           node --check commands/utility/customize.js
+          node --check commands/utility/addprefixuser.js
+          node --check events/messageCreate.js
+          node --check events/interactionCreate.js
+          node --check mongodb.js
           node --check bot.js
           node --check index.js
