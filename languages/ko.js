@@ -154,7 +154,7 @@ module.exports = {
         },
         header: {
             title: "# 봇 지연 시간",
-            botName: "**{botName}** - Prime Music Bot",
+            botName: "**{botName}**",
             subtitle: "봇의 응답 시간 및 연결 상태 확인"
         },
         metrics: {
@@ -182,7 +182,7 @@ module.exports = {
         },
         header: {
             title: "# 봇 통계",
-            botName: "**{botName}** - Prime Music Bot",
+            botName: "**{botName}**",
             developer: "ShadowBlack / https://github.com/Shadow-Black-YT 개발"
         },
         botInfo: {
@@ -232,7 +232,7 @@ module.exports = {
         },
         header: {
             title: "# 지원 및 링크",
-            botName: "**{botName}** - Prime Music Bot",
+            botName: "**{botName}**",
             subtitle: "도움을 받고, 문제를 보고하거나 우리와 연결하세요!"
         },
         links: {
