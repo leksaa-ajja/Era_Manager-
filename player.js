@@ -910,25 +910,20 @@ function setupCollector(client, player, channel, message) {
     const collector = message.createMessageComponentCollector({ filter });
 
     collector.on('collect', async i => {
-        const member = i.member;
-        const voiceChannel = member.voice.channel;
-        const playerChannel = player.voiceChannel;
+        try {
+            const member = i.member?.voice
+                ? i.member
+                : await channel.guild.members.fetch(i.user.id).catch(() => null);
+            const voiceChannel = member?.voice?.channel;
+            const playerChannel = player.voiceChannel;
 
-        if (!voiceChannel || voiceChannel.id !== playerChannel) {
-            const lang = await getLang(channel.guildId).catch(() => ({ console: { player: {} } }));
-            const t = lang.console?.player || {};
-            const vcContainer = cardFromMessage(
-                `${t.voiceChannelRequired?.title || '## 🔒 Voice Channel Required'}\n\n` +
-                `${t.voiceChannelRequired?.message || 'You need to be in the same voice channel to use the controls!'}`,
-                'Voice Channel Required'
-            );
-            const sentMessage = await channel.send({ 
-                components: [vcContainer],
-                flags: MessageFlags.IsComponentsV2
-            });
-            setTimeout(() => sentMessage.delete().catch(console.error), config.embedTimeout * 1000);
-            return;
-        }
+            if (!voiceChannel || voiceChannel.id !== playerChannel) {
+                await i.reply({
+                    content: '🔒 You need to be in the same voice channel as the bot to use music controls.',
+                    flags: MessageFlags.Ephemeral
+                }).catch(() => {});
+                return;
+            }
 
         if (i.customId === 'player_add_song') {
             await i.showModal(createAddSongModal()).catch(() => {});
@@ -966,10 +961,19 @@ function setupCollector(client, player, channel, message) {
             return;
         }
 
-        const deferred = await safeDeferUpdate(i);
-        if (!deferred && !i.deferred && !i.replied) return;
+            const deferred = await safeDeferUpdate(i);
+            if (!deferred && !i.deferred && !i.replied) return;
 
-        await handleInteraction(client, i, player, channel);
+            await handleInteraction(client, i, player, channel);
+        } catch (error) {
+            console.error('[ MUSIC PANEL ] Button handler failed:', error);
+            const payload = { content: '⚠️ This music control could not be completed. Please try again.', flags: MessageFlags.Ephemeral };
+            if (i.deferred || i.replied) {
+                await i.followUp(payload).catch(() => {});
+            } else {
+                await i.reply(payload).catch(() => {});
+            }
+        }
     });
 
     collector.on('end', () => {
