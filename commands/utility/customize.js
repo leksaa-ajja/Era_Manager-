@@ -104,7 +104,7 @@ function mapText(value, style = 'normal') {
 
 function buildCard(title, sections, includeImage = false) {
     const container = new ContainerBuilder()
-        .addTextDisplayComponents(display => display.setContent(\`## \${title}\`));
+        .addTextDisplayComponents(display => display.setContent(`## ${title}`));
     for (const section of sections.filter(Boolean)) {
         container.addSeparatorComponents(separator => separator)
             .addTextDisplayComponents(display => display.setContent(section));
@@ -151,10 +151,10 @@ function makePreviewImage(name, aboutMe, options) {
 
     const displayName = mapText(name, options.style);
     let fontSize = 76;
-    ctx.font = \`700 \${fontSize}px sans-serif\`;
+    ctx.font = `700 ${fontSize}px sans-serif`;
     while (ctx.measureText(displayName).width > 970 && fontSize > 34) {
         fontSize -= 2;
-        ctx.font = \`700 \${fontSize}px sans-serif\`;
+        ctx.font = `700 ${fontSize}px sans-serif`;
     }
     if (options.effect === 'neon' || options.effect === 'glow') {
         ctx.shadowColor = color;
@@ -188,7 +188,7 @@ function makePreviewImage(name, aboutMe, options) {
     ctx.fillText(aboutMe || 'Your server profile description preview', 114, 294, 960);
     ctx.fillStyle = '#8e95a9';
     ctx.font = '20px sans-serif';
-    ctx.fillText(\`STYLE  \${options.style.toUpperCase()}     •     EFFECT  \${options.effect.toUpperCase()}     •     COLOR  \${color}\`, 112, 356);
+    ctx.fillText(`STYLE  ${options.style.toUpperCase()}     •     EFFECT  ${options.effect.toUpperCase()}     •     COLOR  ${color}`, 112, 356);
     return new AttachmentBuilder(canvas.toBuffer('image/png'), { name: 'era-customize-preview.png' });
 }
 
@@ -203,7 +203,7 @@ async function replyCard(interaction, title, sections, options = {}) {
 
 async function requireManageNicknames(interaction) {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageNicknames)) {
-        await replyCard(interaction, \`\${getEmoji('error')} Permission Required\`, ['You need **Manage Nicknames** permission to manage Era Manager’s server profile.']);
+        await replyCard(interaction, `${getEmoji('error')} Permission Required`, ['You need **Manage Nicknames** permission to manage Era Manager’s server profile.']);
         return false;
     }
     return true;
@@ -213,19 +213,21 @@ async function attachmentToDataUri(attachment, label) {
     if (!attachment) return null;
     const url = new URL(attachment.url);
     if (!['cdn.discordapp.com', 'media.discordapp.net'].includes(url.hostname)) {
-        throw new Error(\`\${label} must be a Discord attachment.\`);
+        throw new Error(`${label} must be a Discord attachment.`);
     }
     const response = await fetch(url);
-    if (!response.ok) throw new Error(\`Could not download the selected \${label.toLowerCase()} image.\`);
-    const mime = (response.headers.get('content-type') || attachment.contentType || '').split(';')[0].toLowerCase();
+    if (!response.ok) throw new Error(`Could not download the selected ${label.toLowerCase()} image.`);
+    const responseMime = (response.headers.get('content-type') || '').split(';')[0].toLowerCase();
+    const attachmentMime = (attachment.contentType || '').split(';')[0].toLowerCase();
+    const mime = ALLOWED_IMAGE_TYPES.has(responseMime) ? responseMime : attachmentMime;
     if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-        throw new Error(\`\${label} must be PNG, JPG, WEBP or GIF.\`);
+        throw new Error(`${label} must be PNG, JPG, WEBP or GIF.`);
     }
     const buffer = Buffer.from(await response.arrayBuffer());
     if (!buffer.length || buffer.length > MAX_IMAGE_BYTES) {
-        throw new Error(\`\${label} must be smaller than 8 MB.\`);
+        throw new Error(`${label} must be smaller than 8 MB.`);
     }
-    return \`data:\${mime};base64,\${buffer.toString('base64')}\`;
+    return `data:${mime};base64,${buffer.toString('base64')}`;
 }
 
 function apiErrorMessage(error) {
@@ -239,7 +241,7 @@ module.exports = {
     data,
     run: async (client, interaction) => {
         if (!interaction.inGuild() || !interaction.guildId) {
-            return replyCard(interaction, \`\${getEmoji('error')} Server Only\`, ['This command can only be used inside a server.']);
+            return replyCard(interaction, `${getEmoji('error')} Server Only`, ['This command can only be used inside a server.']);
         }
 
         const subcommand = interaction.options.getSubcommand();
@@ -247,29 +249,29 @@ module.exports = {
 
         if (subcommand === 'avatar') {
             const avatarUrl = me?.displayAvatarURL({ extension: 'png', size: 1024 });
-            if (!avatarUrl) return replyCard(interaction, \`\${getEmoji('error')} Avatar Unavailable\`, ['I could not load my avatar for this server.']);
+            if (!avatarUrl) return replyCard(interaction, `${getEmoji('error')} Avatar Unavailable`, ['I could not load my avatar for this server.']);
             const gallery = new MediaGalleryBuilder().addItems(item => item.setURL(avatarUrl));
             const container = new ContainerBuilder()
-                .addTextDisplayComponents(display => display.setContent(\`## \${getEmoji('member')} Era Manager • Server Avatar\`))
+                .addTextDisplayComponents(display => display.setContent(`## ${getEmoji('member')} Era Manager • Server Avatar`))
                 .addSeparatorComponents(separator => separator)
                 .addMediaGalleryComponents(gallery)
-                .addTextDisplayComponents(display => display.setContent('This preview uses the avatar shown in this server, not a global-profile edit.'));
+                .addTextDisplayComponents(display => display.setContent(me.avatar ? 'This is Era Manager’s server-specific avatar.' : 'No server-specific avatar is set; Discord is displaying the global avatar as a fallback.'));
             return interaction.reply({ components: [container], flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
         }
 
         if (subcommand === 'reset') {
             if (!await requireManageNicknames(interaction)) return;
             try {
-                await client.rest.patch(\`/guilds/\${interaction.guildId}/members/@me\`, {
+                await client.rest.patch(`/guilds/${interaction.guildId}/members/@me`, {
                     body: { nick: null, avatar: null, banner: null, bio: null },
-                    reason: \`Server profile reset by \${interaction.user.tag}\`
+                    reason: `Server profile reset by ${interaction.user.tag}`
                 });
-                return replyCard(interaction, \`\${getEmoji('success')} Server Profile Reset\`, [
+                return replyCard(interaction, `${getEmoji('success')} Server Profile Reset`, [
                     'Era Manager’s **nickname, avatar, banner and About Me** have been reset in this server.',
                     'Your settings in every other server and the global bot profile remain unchanged.'
                 ], { ephemeral: false });
             } catch (error) {
-                return replyCard(interaction, \`\${getEmoji('error')} Reset Failed\`, [apiErrorMessage(error)]);
+                return replyCard(interaction, `${getEmoji('error')} Reset Failed`, [apiErrorMessage(error)]);
             }
         }
 
@@ -281,16 +283,16 @@ module.exports = {
             const banner = interaction.options.getAttachment('banner');
             const aboutMe = interaction.options.getString('about_me');
             if (nickname === null && !avatar && !banner && aboutMe === null) {
-                return replyCard(interaction, \`\${getEmoji('warning')} Nothing To Apply\`, ['Provide at least one field: nickname, avatar, banner or About Me.']);
+                return replyCard(interaction, `${getEmoji('warning')} Nothing To Apply`, ['Provide at least one field: nickname, avatar, banner or About Me.']);
             }
             const body = {};
             if (nickname !== null) {
                 const styledNickname = mapText(nickname.trim(), style);
                 if (!styledNickname || styledNickname.length > 32) {
-                    return replyCard(interaction, \`\${getEmoji('warning')} Invalid Nickname\`, ['The styled nickname must contain 1–32 characters. Try a shorter name.']);
+                    return replyCard(interaction, `${getEmoji('warning')} Invalid Nickname`, ['The styled nickname must contain 1–32 characters. Try a shorter name.']);
                 }
                 if (!me?.permissions?.has(PermissionFlagsBits.ChangeNickname)) {
-                    return replyCard(interaction, \`\${getEmoji('error')} Missing Permission\`, ['I need **Change Nickname** permission in this server to update my nickname.']);
+                    return replyCard(interaction, `${getEmoji('error')} Missing Permission`, ['I need **Change Nickname** permission in this server to update my nickname.']);
                 }
                 body.nick = styledNickname;
             }
@@ -298,21 +300,21 @@ module.exports = {
             try {
                 if (avatar) body.avatar = await attachmentToDataUri(avatar, 'Avatar');
                 if (banner) body.banner = await attachmentToDataUri(banner, 'Banner');
-                await client.rest.patch(\`/guilds/\${interaction.guildId}/members/@me\`, {
+                await client.rest.patch(`/guilds/${interaction.guildId}/members/@me`, {
                     body,
-                    reason: \`Server profile customized by \${interaction.user.tag}\`
+                    reason: `Server profile customized by ${interaction.user.tag}`
                 });
                 const applied = [];
-                if (body.nick !== undefined) applied.push(\`\${getEmoji('member')} **Nickname:** \${body.nick}\`);
-                if (avatar) applied.push(\`\${getEmoji('success')} **Server avatar:** updated\`);
-                if (banner) applied.push(\`\${getEmoji('success')} **Server banner:** updated\`);
-                if (aboutMe !== null) applied.push(\`\${getEmoji('info')} **About Me:** updated\`);
-                return replyCard(interaction, \`\${getEmoji('success')} Server Profile Updated\`, [
+                if (body.nick !== undefined) applied.push(`${getEmoji('member')} **Nickname:** ${body.nick}`);
+                if (avatar) applied.push(`${getEmoji('success')} **Server avatar:** updated`);
+                if (banner) applied.push(`${getEmoji('success')} **Server banner:** updated`);
+                if (aboutMe !== null) applied.push(`${getEmoji('info')} **About Me:** updated`);
+                return replyCard(interaction, `${getEmoji('success')} Server Profile Updated`, [
                     ...applied,
                     'These changes apply **only in this server**. The global bot profile and its profile in other servers are not changed.'
                 ], { ephemeral: false });
             } catch (error) {
-                return replyCard(interaction, \`\${getEmoji('error')} Profile Update Failed\`, [apiErrorMessage(error)]);
+                return replyCard(interaction, `${getEmoji('error')} Profile Update Failed`, [apiErrorMessage(error)]);
             }
         }
 
@@ -322,27 +324,27 @@ module.exports = {
             const style = interaction.options.getString('style') || 'normal';
             const styledName = mapText(name, style);
             if (!styledName || styledName.length > 32) {
-                return replyCard(interaction, \`\${getEmoji('warning')} Invalid Nickname\`, ['The styled nickname must contain 1–32 characters.']);
+                return replyCard(interaction, `${getEmoji('warning')} Invalid Nickname`, ['The styled nickname must contain 1–32 characters.']);
             }
             if (!me?.permissions?.has(PermissionFlagsBits.ChangeNickname)) {
-                return replyCard(interaction, \`\${getEmoji('error')} Missing Permission\`, ['I need **Change Nickname** permission in this server.']);
+                return replyCard(interaction, `${getEmoji('error')} Missing Permission`, ['I need **Change Nickname** permission in this server.']);
             }
             try {
-                await client.rest.patch(\`/guilds/\${interaction.guildId}/members/@me\`, {
+                await client.rest.patch(`/guilds/${interaction.guildId}/members/@me`, {
                     body: { nick: styledName },
-                    reason: \`Server nickname customized by \${interaction.user.tag}\`
+                    reason: `Server nickname customized by ${interaction.user.tag}`
                 });
-                return replyCard(interaction, \`\${getEmoji('success')} Server Nickname Applied\`, [
-                    \`\${getEmoji('member')} **New nickname:** \${styledName}\`,
+                return replyCard(interaction, `${getEmoji('success')} Server Nickname Applied`, [
+                    `${getEmoji('member')} **New nickname:** ${styledName}`,
                     'Only this server’s nickname was changed.'
                 ], { ephemeral: false });
             } catch (error) {
-                return replyCard(interaction, \`\${getEmoji('error')} Nickname Update Failed\`, [apiErrorMessage(error)]);
+                return replyCard(interaction, `${getEmoji('error')} Nickname Update Failed`, [apiErrorMessage(error)]);
             }
         }
 
         const name = interaction.options.getString('name', true).trim();
-        if (!name) return replyCard(interaction, \`\${getEmoji('warning')} Name Required\`, ['Please enter a name to preview.']);
+        if (!name) return replyCard(interaction, `${getEmoji('warning')} Name Required`, ['Please enter a name to preview.']);
         const surprise = subcommand === 'surprise';
         const selected = surprise ? {
             style: STYLE_CHOICES[Math.floor(Math.random() * STYLE_CHOICES.length)].value,
@@ -350,16 +352,16 @@ module.exports = {
             theme: THEME_CHOICES[Math.floor(Math.random() * THEME_CHOICES.length)].value
         } : getOptions(interaction);
         if (!validColor(selected.color)) {
-            return replyCard(interaction, \`\${getEmoji('error')} Invalid Color\`, ['Use a six-digit hex color such as **#B9A1E8**.']);
+            return replyCard(interaction, `${getEmoji('error')} Invalid Color`, ['Use a six-digit hex color such as **#B9A1E8**.']);
         }
         const styledName = mapText(name, selected.style);
         const aboutMe = subcommand === 'preview' ? interaction.options.getString('about_me') : null;
         const file = makePreviewImage(name, aboutMe, selected);
-        return replyCard(interaction, \`\${getEmoji('settings')} Customize Preview\`, [
-            \`\${getEmoji('member')} **Server profile name preview**\n\${styledName}\`,
-            \`**Style:** \${selected.style}\n**Effect:** \${selected.effect}\n**Palette:** \${selected.theme}\n**Color:** \${selected.color}\`,
-            aboutMe ? \`\${getEmoji('info')} **About Me preview**\n\${aboutMe}\` : null,
-            \`\${getEmoji('warning')} Effects and palette colors are visual previews only. Discord’s bot profile endpoint supports server-specific nickname, avatar, banner and bio; it does not expose these preview effects as editable profile fields.\`
+        return replyCard(interaction, `${getEmoji('settings')} Customize Preview`, [
+            `${getEmoji('member')} **Server profile name preview**\n${styledName}`,
+            `**Style:** ${selected.style}\n**Effect:** ${selected.effect}\n**Palette:** ${selected.theme}\n**Color:** ${selected.color}`,
+            aboutMe ? `${getEmoji('info')} **About Me preview**\n${aboutMe}` : null,
+            `${getEmoji('warning')} Effects and palette colors are visual previews only. Discord’s bot profile endpoint supports server-specific nickname, avatar, banner and bio; it does not expose these preview effects as editable profile fields.`
         ], { image: true, files: [file] });
     }
 };
