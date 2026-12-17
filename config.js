@@ -26,8 +26,6 @@ module.exports = {
   generateSongCard: process.env.GENERATE_SONG_CARD !== "false",
   metadataTag: process.env.METADATA_TAG !== "false",
   lowMemoryMode: process.env.LOW_MEMORY_MODE === "true",
-  enableVoiceChannelIdPatch: process.env.ENABLE_VOICE_CHANNEL_ID_PATCH !== "false",
-  voiceDebug: process.env.VOICE_DEBUG === "true",
   errorLog: process.env.ERROR_LOG || "",
   
   applicationEmojis: {
