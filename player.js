@@ -930,7 +930,12 @@ function setupCollector(client, player, channel, message) {
             }
 
         if (i.customId === 'player_add_song') {
-            await i.showModal(createAddSongModal()).catch(() => {});
+            try {
+                await i.showModal(createAddSongModal());
+            } catch (error) {
+                await i.reply({ content: '⚠️ Could not open the Add Song form. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
+                return;
+            }
             const modal = await i.awaitModalSubmit({
                 filter: (m) => m.customId === 'player_modal_addsong' && m.user.id === i.user.id,
                 time: 60000
@@ -942,7 +947,12 @@ function setupCollector(client, player, channel, message) {
         }
 
         if (i.customId === 'player_volume') {
-            await i.showModal(createVolumeModal(player.volume)).catch(() => {});
+            try {
+                await i.showModal(createVolumeModal(player.volume));
+            } catch (error) {
+                await i.reply({ content: '⚠️ Could not open the Volume form. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
+                return;
+            }
             const modal = await i.awaitModalSubmit({
                 filter: (m) => m.customId === 'player_modal_volume' && m.user.id === i.user.id,
                 time: 60000
@@ -954,7 +964,12 @@ function setupCollector(client, player, channel, message) {
         }
 
         if (i.customId === 'player_save_song') {
-            await i.showModal(createSaveSongModal()).catch(() => {});
+            try {
+                await i.showModal(createSaveSongModal());
+            } catch (error) {
+                await i.reply({ content: '⚠️ Could not open the Save Song form. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
+                return;
+            }
             const modal = await i.awaitModalSubmit({
                 filter: (m) => m.customId === 'player_modal_save_song' && m.user.id === i.user.id,
                 time: 60000
@@ -964,6 +979,12 @@ function setupCollector(client, player, channel, message) {
             }
             return;
         }
+
+            const activePlayer = client.riffy?.players?.get(player.guildId);
+            if (!player || player.destroyed || activePlayer !== player) {
+                await i.reply({ content: '⚠️ This music panel is no longer active. Start playback again with /play.', flags: MessageFlags.Ephemeral }).catch(() => {});
+                return;
+            }
 
             const deferred = await safeDeferUpdate(i);
             if (!deferred && !i.deferred && !i.replied) return;
@@ -986,13 +1007,24 @@ function setupCollector(client, player, channel, message) {
     return collector;
 }
 
+function saveSongToRuntime(serverId, userId, playlistName, songUrl) {
+    const key = `${serverId}:${userId}:${playlistName}`;
+    const saved = runtimeSavedPlaylists.get(key) || [];
+    const alreadySaved = saved.some(song => song.url === songUrl);
+    if (!alreadySaved) {
+        saved.push({ url: songUrl });
+        runtimeSavedPlaylists.set(key, saved);
+    }
+    return { alreadySaved, count: saved.length };
+}
+
 async function handleInteraction(client, i, player, channel) {
     const lang = await getLang(channel.guildId).catch(() => ({ console: { player: {} } }));
     const t = lang.console?.player || {};
     
     switch (i.customId) {
         case 'loopToggle':
-            toggleLoop(player, channel, t);
+            await toggleLoop(player, channel, t);
             await refreshNowPlayingPanel(client, player.guildId);
             break;
         case 'skipTrack':
@@ -1066,15 +1098,10 @@ async function handleInteraction(client, i, player, channel) {
                 const playlistName = PLAYER_FAVORITES_NAME;
                 const legacyPlaylistName = `${LEGACY_PLAYER_FAVORITES_NAME}_${userId}`;
                 if (!playlistCollection) {
-                    const key = `${serverId}:${userId}:${playlistName}`;
-                    const saved = runtimeSavedPlaylists.get(key) || [];
-                    if (saved.some(song => song.url === current.uri)) {
-                        await sendEmbed(channel, 'ℹ️ **This song is already in your Favorites (session only).**');
-                    } else {
-                        saved.push({ url: current.uri });
-                        runtimeSavedPlaylists.set(key, saved);
-                        await sendEmbed(channel, '⭐ **Added to Favorites for this session. Configure MONGODB_URI to keep it after restarts.**');
-                    }
+                    const result = saveSongToRuntime(serverId, userId, playlistName, current.uri);
+                    await sendEmbed(channel, result.alreadySaved
+                        ? 'ℹ️ **This song is already in your Favorites (session only).**'
+                        : '⭐ **Added to Favorites for this session. Configure MONGODB_URI to keep it after restarts.**');
                     break;
                 }
                 let existing = await playlistCollection.findOne({ name: playlistName, userId, serverId });
@@ -1109,7 +1136,11 @@ async function handleInteraction(client, i, player, channel) {
 
                 await sendEmbed(channel, '✅ **Added to Favorites.**');
             } catch (error) {
-                await sendEmbed(channel, '⚠️ **Failed to add favorite.**');
+                const result = saveSongToRuntime(serverId, userId, playlistName, current.uri);
+                console.warn(`[ MUSIC PANEL ] Favorite saved to runtime memory after database error: ${error.message}`);
+                await sendEmbed(channel, result.alreadySaved
+                    ? 'ℹ️ **This song is already in your Favorites (session only).**'
+                    : '⭐ **Added to Favorites for this session. Database is unavailable, so it will not survive a restart.**');
             }
             break;
         }
@@ -1246,10 +1277,7 @@ async function handlePlayerModalSubmit(client, modal, player, channel) {
             const serverName = channel.guild.name;
 
             if (!playlistCollection) {
-                const key = `${serverId}:${userId}:${playlistName}`;
-                const saved = runtimeSavedPlaylists.get(key) || [];
-                if (!saved.some(song => song.url === current.uri)) saved.push({ url: current.uri });
-                runtimeSavedPlaylists.set(key, saved);
+                saveSongToRuntime(serverId, userId, playlistName, current.uri);
                 await modal.editReply({ content: `💾 Saved current song to "${playlistName}" for this session. Configure MONGODB_URI to keep it after restarts.` }).catch(() => {});
                 return;
             }
@@ -1274,7 +1302,20 @@ async function handlePlayerModalSubmit(client, modal, player, channel) {
             await modal.editReply({ content: `💾 Saved current song to playlist: ${playlistName}` }).catch(() => {});
         }
     } catch (error) {
-        await modal.editReply({ content: '⚠️ Failed to process modal action.' }).catch(() => {});
+        if (modal.customId === 'player_modal_save_song') {
+            try {
+                const current = player?.current?.info;
+                const rawName = modal.fields.getTextInputValue('playlistName')?.trim();
+                const playlistName = rawName?.slice(0, 80);
+                if (current?.uri && playlistName) {
+                    saveSongToRuntime(channel.guild.id, modal.user.id, playlistName, current.uri);
+                    console.warn(`[ MUSIC PANEL ] Playlist saved to runtime memory after database error: ${error.message}`);
+                    await modal.editReply({ content: `💾 Database unavailable. Saved "${playlistName}" for this session only; it will not survive a restart.` }).catch(() => {});
+                    return;
+                }
+            } catch (_) {}
+        }
+        await modal.editReply({ content: '⚠️ Failed to process modal action. Please try again.' }).catch(() => {});
     }
 }
 
