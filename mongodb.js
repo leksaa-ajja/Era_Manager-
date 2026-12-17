@@ -4,6 +4,7 @@ require('dotenv').config();
 
 let client;
 const runtimeAutoplaySettings = new Map();
+const runtimePrefixUsers = new Set();
 
 function withDatabaseTimeout(promise, timeoutMs = 2000) {
     let timer;
@@ -41,15 +42,49 @@ async function getAutoplaySettings(guildId) {
     }
 }
 
+function prefixUserKey(guildId, userId) {
+    return `${guildId}:${userId}`;
+}
+
+async function grantPrefixUser(guildId, userId) {
+    const key = prefixUserKey(guildId, userId);
+    runtimePrefixUsers.add(key);
+    if (!prefixUserCollection) return { persisted: false };
+    try {
+        await prefixUserCollection.updateOne(
+            { guildId, userId },
+            { $set: { guildId, userId, grantedAt: new Date() } },
+            { upsert: true }
+        );
+        return { persisted: true };
+    } catch (error) {
+        console.warn(`[ DATABASE ] No-prefix access is runtime-only for ${userId} in ${guildId}: ${error.message}`);
+        return { persisted: false };
+    }
+}
+
+async function hasPrefixAccess(guildId, userId) {
+    const key = prefixUserKey(guildId, userId);
+    if (runtimePrefixUsers.has(key)) return true;
+    if (!prefixUserCollection) return false;
+    try {
+        const record = await prefixUserCollection.findOne({ guildId, userId }, { projection: { _id: 1 } });
+        if (record) runtimePrefixUsers.add(key);
+        return Boolean(record);
+    } catch (error) {
+        return false;
+    }
+}
+
 if (config.mongodbUri) {
     client = new MongoClient(config.mongodbUri);
 } else {
-    console.warn('\x1b[33m[ WARNING ]\x1b[0m MongoDB URI is not defined in the configuration.');
+    console.warn('\\x1b[33m[ WARNING ]\\x1b[0m MongoDB URI is not defined in the configuration.');
 }
 
 async function connectToDatabase() {
     if (!client) {
-        console.warn('\x1b[33m[ WARNING ]\x1b[0m Skipping MongoDB connection: MONGODB_URI is not configured.');
+        console.warn('\\x1b[33m[ WARNING ]\\x1b[0m Skipping MongoDB connection: MONGODB_URI is not configured.');
         return false;
     }
     await client.connect();
@@ -60,9 +95,19 @@ const db = client ? client.db('PrimeMusicSSRR') : null;
 const playlistCollection = db ? db.collection('SongPlayLists') : null;
 const autoplayCollection = db ? db.collection('AutoplaySettings') : null;
 const languageCollection = db ? db.collection('GuildLanguages') : null;
+const prefixUserCollection = db ? db.collection('PrefixUsers') : null;
 
 function getLanguageCollection() {
     return languageCollection;
 }
 
-module.exports = { connectToDatabase, playlistCollection, autoplayCollection, getLanguageCollection, setAutoplaySetting, getAutoplaySettings };
+module.exports = {
+    connectToDatabase,
+    playlistCollection,
+    autoplayCollection,
+    getLanguageCollection,
+    setAutoplaySetting,
+    getAutoplaySettings,
+    grantPrefixUser,
+    hasPrefixAccess
+};
