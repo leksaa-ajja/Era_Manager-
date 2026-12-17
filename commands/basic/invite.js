@@ -35,7 +35,7 @@ module.exports = {
                     invite: "Invite Bot",
                     support: "Support Server",
                 },
-                footer: "Thank you for using Era Manager!"
+                footer: "Thank you for using ! ꜱᴏɴɪᴄ 💤!"
             };
 
             const botIcon = getEmoji('bot') || '🤖';
