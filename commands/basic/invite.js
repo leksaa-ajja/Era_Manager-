@@ -50,7 +50,7 @@ module.exports = {
             const inviteLink = `https://discord.com/oauth2/authorize?client_id=${client.user.id}&permissions=5953445332643776&scope=bot%20applications.commands`;
             
             // Support server link (from config or fallback)
-            const supportLink = /^https?:\\/\\//i.test(config.SupportServer || "") ? config.SupportServer : null;
+            const supportLink = /^https?:\/\//i.test(config.SupportServer || "") ? config.SupportServer : null;
             
             // Website link
             const websiteLink = "https://github.com/leksaa-ajja/RINA-MUSIC";
