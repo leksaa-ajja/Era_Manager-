@@ -24,6 +24,7 @@ const nowPlayingMessages = new Map();
 const progressUpdateIntervals = new Map();
 const guildActiveFilter = new Map();
 const guildTrackMediaCache = new Map();
+const runtimeSavedPlaylists = new Map();
 const musicCard = new EnhancedMusicCard();
 const useGeneratedSongCard = config.generateSongCard !== false;
 const enableVoiceChannelIdPatch = config.enableVoiceChannelIdPatch === true;
@@ -525,6 +526,7 @@ async function initializePlayer(client) {
         }
 
         try {
+            if (!playlistCollection) return;
             await playlistCollection.updateOne(
                 { guildId, name: '__HISTORY__' },
                 { 
@@ -664,7 +666,7 @@ async function initializePlayer(client) {
         clearProgressUpdates(guildId);
         const channel = client.channels.cache.get(player.textChannel);
         if (channel) {
-            const settings = await autoplayCollection.findOne({ guildId }).catch(() => null);
+            const settings = await getAutoplaySettings(guildId).catch(() => ({}));
             const hasNextTrack = player.queue.length > 0 || player.loop === "queue" || player.loop === "track" || settings?.autoplay;
             
             if (!hasNextTrack) {
@@ -903,7 +905,8 @@ function setupCollector(client, player, channel, message) {
         'player_queue', 'player_shuffle', 'player_filter_select', 'player_filter_clear'
     ].includes(i.customId);
 
-    const collector = message.createMessageComponentCollector({ filter, time: 300000 });
+    // Keep the controls active for the full lifetime of this now-playing message.
+    const collector = message.createMessageComponentCollector({ filter });
 
     collector.on('collect', async i => {
         const member = i.member;
@@ -1038,6 +1041,18 @@ async function handleInteraction(client, i, player, channel) {
                 const serverName = channel.guild.name;
                 const playlistName = PLAYER_FAVORITES_NAME;
                 const legacyPlaylistName = `${LEGACY_PLAYER_FAVORITES_NAME}_${userId}`;
+                if (!playlistCollection) {
+                    const key = `${serverId}:${userId}:${playlistName}`;
+                    const saved = runtimeSavedPlaylists.get(key) || [];
+                    if (saved.some(song => song.url === current.uri)) {
+                        await sendEmbed(channel, 'ℹ️ **This song is already in your Favorites (session only).**');
+                    } else {
+                        saved.push({ url: current.uri });
+                        runtimeSavedPlaylists.set(key, saved);
+                        await sendEmbed(channel, '⭐ **Added to Favorites for this session. Configure MONGODB_URI to keep it after restarts.**');
+                    }
+                    break;
+                }
                 let existing = await playlistCollection.findOne({ name: playlistName, userId, serverId });
 
                 if (!existing) {
@@ -1205,6 +1220,15 @@ async function handlePlayerModalSubmit(client, modal, player, channel) {
             const userId = modal.user.id;
             const serverId = channel.guild.id;
             const serverName = channel.guild.name;
+
+            if (!playlistCollection) {
+                const key = `${serverId}:${userId}:${playlistName}`;
+                const saved = runtimeSavedPlaylists.get(key) || [];
+                if (!saved.some(song => song.url === current.uri)) saved.push({ url: current.uri });
+                runtimeSavedPlaylists.set(key, saved);
+                await modal.editReply({ content: `💾 Saved current song to "${playlistName}" for this session. Configure MONGODB_URI to keep it after restarts.` }).catch(() => {});
+                return;
+            }
 
             const existing = await playlistCollection.findOne({ name: playlistName, userId, serverId });
             if (!existing) {
