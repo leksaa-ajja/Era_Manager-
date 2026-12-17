@@ -149,16 +149,17 @@ module.exports = async (client, message) => {
                 const config = require('../config');
 
                 const inviteLink = `https://discord.com/oauth2/authorize?client_id=${client.user.id}&permissions=5953445332643776&scope=bot%20applications.commands`;
-                const supportLink = /^https?:\\/\\//i.test(config.SupportServer || '')
-                    ? config.SupportServer
+                const configuredSupport = String(config.SupportServer || '');
+                const supportLink = configuredSupport.startsWith('https://') || configuredSupport.startsWith('http://')
+                    ? configuredSupport
                     : 'https://discord.gg/HFxkY3md6R';
 
                 const welcome = buildPaleCard(`${getEmoji('music', client)} Welcome to Era !`, [
                     'Your music companion on Discord.\nHigh-quality music playback with a smooth, simple experience.',
-                    `${getEmoji('play', client)} **Quick Start:** ` + '`/play` to start listening' + `\n` +
-                    `${getEmoji('help', client)} **Browse Commands:** ` + '`/help` for the full command list' + `\n` +
-                    `${getEmoji('tools', client)} **Fix Player:** ` + '`/forcefix` for voice connection troubleshooting' + `\n` +
-                    `${getEmoji('support', client)} **Get Support:** ` + '`/support` for help and support server',
+                    `${getEmoji('play', client)} **Quick Start:** \`/play\` to start listening\\n` +
+                    `${getEmoji('help', client)} **Browse Commands:** \`/help\` for the full command list\\n` +
+                    `${getEmoji('tools', client)} **Fix Player:** \`/forcefix\` for voice connection troubleshooting\\n` +
+                    `${getEmoji('support', client)} **Get Support:** \`/support\` for help and support server`,
                     `**Why Era !?**\n${getEmoji('music', client)} Music playback and queue controls\n${getEmoji('playlist', client)} Playlist management\n${getEmoji('settings', client)} Audio filters and playback settings\n${getEmoji('uptime', client)} 24/7 playback option`
                 ]);
 
