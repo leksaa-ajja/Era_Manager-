@@ -61,6 +61,14 @@ module.exports = async (client, interaction) => {
     }
 
    
+    if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith('forcefix:')) {
+      const forcefix = client.commands.get('forcefix');
+      if (forcefix && forcefix.handleComponent) {
+        await forcefix.handleComponent(client, interaction);
+      }
+      return;
+    }
+
     if ((interaction.isButton() || interaction.isModalSubmit() || interaction.isStringSelectMenu()) && (interaction.customId.startsWith('era_customize:') || interaction.customId.startsWith('era_customize_modal:') || interaction.customId.startsWith('era_style:'))) {
       const customize = client.commands.get('customize');
       if (customize && customize.handleComponent) await customize.handleComponent(client, interaction);
