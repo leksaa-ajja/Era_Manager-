@@ -526,19 +526,20 @@ async function initializePlayer(client) {
         }
 
         try {
-            if (!playlistCollection) return;
-            await playlistCollection.updateOne(
-                { guildId, name: '__HISTORY__' },
-                { 
-                    $push: { 
-                        songs: { 
-                            $each: [trackUri], 
-                            $slice: -100 
-                        } 
-                    } 
-                },
-                { upsert: true }
-            );
+            if (playlistCollection) {
+                await playlistCollection.updateOne(
+                    { guildId, name: '__HISTORY__' },
+                    {
+                        $push: {
+                            songs: {
+                                $each: [trackUri],
+                                $slice: -100
+                            }
+                        }
+                    },
+                    { upsert: true }
+                );
+            }
         } catch (error) {
             const lang = getLangSync();
             console.error(lang.console?.player?.errorSavingHistory || "Error saving to history:", error);
