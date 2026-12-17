@@ -36,7 +36,7 @@ module.exports = {
                     support: "Support Server",
                     website: "Website"
                 },
-                footer: "Thank you for using Prime Music!"
+                footer: "Thank you for using Era Manager!"
             };
 
             const botIcon = getEmoji('bot') || '🤖';
