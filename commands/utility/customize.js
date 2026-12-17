@@ -74,8 +74,12 @@ function mapText(value, style) {
         double: [0x1D538, 0x1D552]
     };
     const [upper, lower] = ranges[style];
+    const doubleUpper = [0x1D538, 0x1D539, 0x2102, 0x1D53B, 0x1D53C, 0x1D53D, 0x1D53E, 0x210D, 0x1D540, 0x1D541, 0x1D542, 0x1D543, 0x1D544, 0x2115, 0x1D546, 0x2119, 0x211A, 0x211D, 0x1D54A, 0x1D54B, 0x1D54C, 0x1D54D, 0x1D54E, 0x1D54F, 0x1D550, 0x2124];
     return Array.from(value, character => {
         const code = character.codePointAt(0);
+        if (style === 'double' && code >= 65 && code <= 90) {
+            return String.fromCodePoint(doubleUpper[code - 65]);
+        }
         if (code >= 65 && code <= 90) return String.fromCodePoint(upper + code - 65);
         if (code >= 97 && code <= 122) return String.fromCodePoint(lower + code - 97);
         return character;
