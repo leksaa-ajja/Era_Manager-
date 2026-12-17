@@ -54,13 +54,8 @@ module.exports = {
             if (!deferred && !interaction.deferred && !interaction.replied) return;
 
             const supportServerLink = config.SupportServer || "https://discord.gg/HFxkY3md6R";
-            const githubLink = "https://github.com/Shadow-Black-YT";
-            const websiteLink = "Coming Soon";
-            const youtubeLink = "Coming Soon";
-
             const buttonRow = new ActionRowBuilder().addComponents(
                 createLinkButton(t.buttons.supportServer, supportServerLink, 'support'),
-                createLinkButton(t.buttons.github, githubLink, 'github'),
             );
 
             const sections = [
@@ -73,22 +68,10 @@ module.exports = {
                     '',
                     `${getEmoji('support')} ${t.links.supportServer.title}`,
                     t.links.supportServer.description,
-                    withExternalHint(t.links.supportServer.link.replace('{url}', supportServerLink)),
-                    '',
-                    `${getEmoji('github')} ${t.links.github.title}`,
-                    t.links.github.description,
-                    withExternalHint(t.links.github.link.replace('{url}', githubLink)),
-                    '',
-                    `${getEmoji('play')} ${t.links.youtube.title}`,
-                    t.links.youtube.description,
-                    withExternalHint(t.links.youtube.link.replace('{url}', youtubeLink)),
-                    '',
-                    `${getEmoji('cloud')} ${t.links.website.title}`,
-                    t.links.website.description,
-                    withExternalHint(t.links.website.link.replace('{url}', websiteLink))
-                ].join('\n'),
+                    withExternalHint(t.links.supportServer.link.replace('{url}', supportServerLink))
+                ],
                 [
-                    `${getEmoji('info')} ${t.footer.version}`
+                    `${getEmoji('info')} ${t.footer.version.replace(/\{botName\}/gi, client.user.username)}`
                 ].join('\n')
             ];
 
