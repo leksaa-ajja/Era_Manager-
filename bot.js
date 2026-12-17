@@ -90,7 +90,7 @@ initializePlayer(client).catch(error => {
     console.error(`${colors.cyan}[ LAVALINK ]${colors.reset} ${colors.red}${lang.console?.bot?.lavalinkError?.replace('{message}', error.message) || `Error initializing player: ${error.message}`}${colors.reset}`);
 });
 
-client.once("ready", async () => {
+client.on("clientReady", async () => {
     const lang = getLangSync();
     const activityType = ActivityType[config.activityType] ?? ActivityType.Watching;
     client.user.setPresence({
