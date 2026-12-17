@@ -94,7 +94,7 @@ client.on("clientReady", async () => {
     const lang = getLangSync();
     const activityType = ActivityType[config.activityType] ?? ActivityType.Watching;
     client.user.setPresence({
-        status: config.activityStatus || "idle",
+        status: "idle",
         activities: [{ name: config.activityName || "Era Development | Era Manager", type: activityType }]
     });
     console.log(`${colors.cyan}[ SYSTEM ]${colors.reset} ${colors.green}${lang.console?.bot?.clientLogged?.replace('{tag}', client.user.tag) || `Client logged as ${client.user.tag}`}${colors.reset}`);
