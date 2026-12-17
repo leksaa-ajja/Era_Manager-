@@ -41,14 +41,14 @@ module.exports = {
       password: process.env.LAVALINK_NODE1_PASSWORD,
       host: process.env.LAVALINK_NODE1_HOST,
       port: parseInt(process.env.LAVALINK_NODE1_PORT, 10) || 2333,
-      secure: process.env.LAVALINK_NODE1_SECURE === "true"
+      secure: process.env.LAVALINK_NODE1_SECURE !== "false"
     }] : []),
     ...(process.env.LAVALINK_NODE2_HOST && process.env.LAVALINK_NODE2_PASSWORD ? [{
       name: process.env.LAVALINK_NODE2_NAME || "Fallback Node",
       password: process.env.LAVALINK_NODE2_PASSWORD,
       host: process.env.LAVALINK_NODE2_HOST,
       port: parseInt(process.env.LAVALINK_NODE2_PORT, 10) || 2333,
-      secure: process.env.LAVALINK_NODE2_SECURE === "true"
+      secure: process.env.LAVALINK_NODE2_SECURE !== "false"
     }] : [])
   ]
 }
