@@ -10,21 +10,21 @@ module.exports = async (client, interaction) => {
 
     if (interaction.type === InteractionType.ApplicationCommand) {
     if (!interaction?.guild) {
-        const lang = getLang(interaction.guildId);
+        const lang = getLang(interaction.guildId) || getLangSync();
         return interaction?.reply({ 
-          content: lang.events.interactionCreate.noGuild, 
+          content: lang?.events?.interactionCreate?.noGuild || 'This command can only be used in a server.', 
           flags: MessageFlags.Ephemeral 
         });
     }
 
-      const lang = getLang(interaction.guildId);
+      const lang = getLang(interaction.guildId) || getLangSync();
       const command = client.commands.get(interaction.commandName);
 
       if (!command) {
         const consoleLang = getLangSync();
         console.error(`${colors.cyan}[ INTERACTION ]${colors.reset} ${colors.red}${consoleLang.console?.events?.interaction?.commandNotFound?.replace('{commandName}', interaction.commandName) || `Command not found: ${interaction.commandName}`}${colors.reset}`);
         return interaction?.reply({ 
-          content: lang.events.interactionCreate.commandNotFound, 
+          content: lang?.events?.interactionCreate?.commandNotFound || 'Command not found.', 
           flags: MessageFlags.Ephemeral 
         });
       }
@@ -32,7 +32,7 @@ module.exports = async (client, interaction) => {
       const requiredPermissions = command.permissions || "0x0000000000000800";
       if (!interaction?.member?.permissions?.has(requiredPermissions)) {
         return interaction?.reply({ 
-          content: lang.events.interactionCreate.noPermission, 
+          content: lang?.events?.interactionCreate?.noPermission || 'You do not have permission to use this command.', 
           flags: MessageFlags.Ephemeral 
         });
       }
@@ -44,7 +44,7 @@ module.exports = async (client, interaction) => {
         const consoleLang = getLangSync();
         console.error(`${colors.cyan}[ INTERACTION ]${colors.reset} ${colors.red}${consoleLang.console?.events?.interaction?.errorExecuting?.replace('{commandName}', interaction.commandName) || `Error executing command ${interaction.commandName}:`}${colors.reset}`, error);
         
-        const errorMessage = lang.events.interactionCreate.errorOccurred.replace('{message}', error.message);
+        const errorMessage = (lang?.events?.interactionCreate?.errorOccurred || 'An error occurred: {message}').replace('{message}', error.message || 'Unknown error');
         
         if (interaction.replied || interaction.deferred) {
           await interaction.followUp({ 
@@ -82,7 +82,7 @@ module.exports = async (client, interaction) => {
           const lang = getLang(interaction.guildId);
           try {
             if (!interaction.replied && !interaction.deferred) {
-              await interaction.reply({ content: lang.events.interactionCreate.errorTryAgain, flags: MessageFlags.Ephemeral });
+              await interaction.reply({ content: lang?.events?.interactionCreate?.errorTryAgain || 'Please try again.', flags: MessageFlags.Ephemeral });
             } else {
               await interaction.followUp({ content: lang.events.interactionCreate.errorTryAgain, flags: MessageFlags.Ephemeral });
             }
@@ -122,16 +122,16 @@ module.exports = async (client, interaction) => {
     const consoleLang = getLangSync();
     console.error(`${colors.cyan}[ INTERACTION ]${colors.reset} ${colors.red}${consoleLang.console?.events?.interaction?.unexpectedError || 'Unexpected error:'}${colors.reset}`, error);
     
-    const lang = getLang(interaction.guildId);
+    const lang = getLang(interaction.guildId) || getLangSync();
     try {
       if (interaction.replied || interaction.deferred) {
         await interaction.followUp({ 
-          content: lang.events.interactionCreate.unexpectedError, 
+          content: lang?.events?.interactionCreate?.unexpectedError || 'An unexpected error occurred.', 
           flags: MessageFlags.Ephemeral 
         }).catch(() => {});
       } else {
         await interaction.reply({ 
-          content: lang.events.interactionCreate.unexpectedError, 
+          content: lang?.events?.interactionCreate?.unexpectedError || 'An unexpected error occurred.', 
           flags: MessageFlags.Ephemeral 
         }).catch(() => {});
       }
