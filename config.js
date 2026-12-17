@@ -16,7 +16,7 @@ module.exports = {
   customEmoji: process.env.CUSTOM_EMOJI !== "false",
   emojiTheme: process.env.EMOJI_THEME || "redwhite",
   helpBannerUrl: process.env.HELP_BANNER_URL || "",
-  activityName: process.env.ACTIVITY_NAME || "Era Development | Era Manager",
+  activityName: process.env.ACTIVITY_NAME || "! ꜱᴏɴɪᴄ 💤 | Music",
   activityType: process.env.ACTIVITY_TYPE || "WATCHING",
   activityStatus: process.env.ACTIVITY_STATUS || "idle",
   SupportServer: process.env.SUPPORT_SERVER || "",
