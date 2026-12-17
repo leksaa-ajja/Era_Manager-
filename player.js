@@ -743,13 +743,27 @@ async function initializePlayer(client) {
         } catch (error) {
             const langSync = getLangSync();
             console.error(langSync.console?.player?.errorQueueEnd || "Error handling queue end:", error);
-            await cleanupTrackMessages(client, player);
-            const settings = await autoplayCollection.findOne({ guildId });
+
+            // Do not query MongoDB again here: the original failure may mean
+            // the database topology is closed, and a second query can become
+            // an unhandled rejection. Treat unavailable settings as disabled.
+            await cleanupTrackMessages(client, player).catch(() => {});
             const lang = await getLang(guildId).catch(() => ({ console: { player: {} } }));
             const t = lang.console?.player || {};
-            if (!settings?.twentyfourseven) {
-                player.destroy();
-                await sendTransientCard(channel, t.queueEnd?.queueEmpty || "👾 **Queue Empty! Disconnecting...**", 5000, 'Queue Empty');
+
+            try {
+                if (typeof player.destroy === 'function') player.destroy();
+            } catch (destroyError) {
+                console.warn(`[ PLAYER ] Failed to destroy ended player for guild ${guildId}: ${destroyError.message}`);
+            }
+
+            if (channel) {
+                await sendTransientCard(
+                    channel,
+                    t.queueEnd?.queueEmpty || "👾 **Queue Empty! Disconnecting...**",
+                    5000,
+                    'Queue Empty'
+                ).catch(() => {});
             }
         }
     });
