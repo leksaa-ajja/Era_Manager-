@@ -153,7 +153,7 @@ module.exports = async (client, message) => {
                 const icon = key => getEmoji(key, client) || '';
 
                 const container = new ContainerBuilder()
-                    .addTextDisplayComponents(text => text.setContent('## ' + icon('music') + ' Welcome to Era !'))
+                    .addTextDisplayComponents(text => text.setContent('## ' + icon('music') + ' Welcome to ! ꜱᴏɴɪᴄ 💤'))
                     .addSeparatorComponents(separator => separator)
                     .addTextDisplayComponents(text => text.setContent(
                         'Your music companion on Discord.\nHigh-quality music playback, smooth controls and a simple listening experience.'
@@ -167,7 +167,7 @@ module.exports = async (client, message) => {
                         .addSeparatorComponents(separator => separator)
                         .addMediaGalleryComponents(new MediaGalleryBuilder().addItems(item => item
                             .setURL('attachment://era-banner.jpg')
-                            .setDescription('Era ! music bot banner')
+                            .setDescription('! ꜱᴏɴɪᴄ 💤 music bot banner')
                         ));
                 }
 
@@ -182,7 +182,7 @@ module.exports = async (client, message) => {
                     ))
                     .addSeparatorComponents(separator => separator)
                     .addTextDisplayComponents(text => text.setContent(
-                        '### ' + icon('music') + ' Why Era !?\n' +
+                        '### ' + icon('music') + ' Why ! ꜱᴏɴɪᴄ 💤?\n' +
                         icon('headphone') + ' High-quality music playback\n' +
                         icon('playlist') + ' Queue and playlist management\n' +
                         icon('settings') + ' Audio filters and playback controls\n' +
@@ -190,7 +190,7 @@ module.exports = async (client, message) => {
                     ));
 
                 const inviteButton = new ButtonBuilder()
-                    .setLabel('Invite Era !')
+                    .setLabel('Invite ! ꜱᴏɴɪᴄ 💤')
                     .setStyle(ButtonStyle.Link)
                     .setURL(inviteLink);
                 const inviteEmoji = getButtonEmoji('link', client);
