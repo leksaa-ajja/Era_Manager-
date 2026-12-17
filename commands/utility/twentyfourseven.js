@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getEmoji } = require('../../UI/emojis/emoji');
-const { autoplayCollection } = require('../../mongodb.js');
+const { setAutoplaySetting } = require('../../mongodb.js');
 const { getLang } = require('../../utils/languageLoader.js');
 const { handleCommandError, safeDeferReply, buildPaleCard, sanitizeTitle } = require('../../utils/responseHandler.js');
 
@@ -38,11 +38,7 @@ module.exports = {
             const enable = interaction.options.getBoolean('enable');
             const guildId = interaction.guild.id;
 
-            await autoplayCollection.updateOne(
-                { guildId },
-                { $set: { twentyfourseven: enable } },
-                { upsert: true }
-            );
+            const settingResult = await setAutoplaySetting(guildId, 'twentyfourseven', enable);
 
             const statusText = enable 
                 ? `${lang.utility.twentyfourseven.enabled.title}\n\n${lang.utility.twentyfourseven.enabled.message}\n\n${lang.utility.twentyfourseven.enabled.note}`
@@ -52,7 +48,7 @@ module.exports = {
                 `${enable ? getEmoji('success') : getEmoji('warning')} ${sanitizeTitle(enable ? lang.utility.twentyfourseven.enabled.title : lang.utility.twentyfourseven.disabled.title, '24/7 Mode')}`,
                 [
                     enable ? lang.utility.twentyfourseven.enabled.message : lang.utility.twentyfourseven.disabled.message,
-                    enable ? lang.utility.twentyfourseven.enabled.note : lang.utility.twentyfourseven.disabled.note
+                    (enable ? lang.utility.twentyfourseven.enabled.note : lang.utility.twentyfourseven.disabled.note) + (settingResult.persisted ? '' : '\n\n⚠️ This setting is active only until the bot restarts because the database is unavailable.')
                 ]
             );
 
