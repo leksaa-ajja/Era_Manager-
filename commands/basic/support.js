@@ -53,15 +53,14 @@ module.exports = {
             const deferred = await safeDeferReply(interaction);
             if (!deferred && !interaction.deferred && !interaction.replied) return;
 
-            const supportServerLink = config.SupportServer || "Coming Soon";
+            const supportServerLink = config.SupportServer || "https://discord.gg/HFxkY3md6R";
             const githubLink = "https://github.com/Shadow-Black-YT";
-            const websiteLink = config.SupportServer || "Coming Soon";
-            const youtubeLink = config.SupportServer || "Coming Soon";
+            const websiteLink = "Coming Soon";
+            const youtubeLink = "Coming Soon";
 
             const buttonRow = new ActionRowBuilder().addComponents(
                 createLinkButton(t.buttons.supportServer, supportServerLink, 'support'),
                 createLinkButton(t.buttons.github, githubLink, 'github'),
-                createLinkButton(t.buttons.youtube, youtubeLink, 'play')
             );
 
             const sections = [
