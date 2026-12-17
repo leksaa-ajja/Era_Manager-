@@ -154,7 +154,7 @@ module.exports = {
         },
         header: {
             title: "# Bot Latency",
-            botName: "**{botName}** - Prime Music Bot",
+            botName: "**{botName}**",
             subtitle: "Check the bot's response time and connection status"
         },
         metrics: {
@@ -182,7 +182,7 @@ module.exports = {
         },
         header: {
             title: "# Bot Statistics",
-            botName: "**{botName}** - Prime Music Bot",
+            botName: "**{botName}**",
             developer: ""
         },
         botInfo: {
@@ -232,7 +232,7 @@ module.exports = {
         },
         header: {
             title: "# Support & Links",
-            botName: "**{botName}** - Prime Music Bot",
+            botName: "**{botName}**",
             subtitle: "Get help, report issues, or connect with us!"
         },
         links: {
@@ -295,7 +295,7 @@ module.exports = {
             support: "Support Server",
             website: "Website"
         },
-        footer: "Thank you for using Prime Music!",
+        footer: "Thank you for using {botName}!",
         errors: {
             title: "## ❌ Error",
             message: "An error occurred while generating the invite link.\nPlease try again later."
