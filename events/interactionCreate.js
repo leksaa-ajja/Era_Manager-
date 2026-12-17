@@ -67,8 +67,6 @@ module.exports = async (client, interaction) => {
       return;
     }
 
-    if ((interaction.isButton() || interaction.isModalSubmit()) && (interaction.customId.startsWith('era_customize:') || interaction.customId.startsWith('era_customize_modal:'))) { const command = client.commands.get('customize'); if (command && command.handleComponent) await command.handleComponent(client, interaction); return; }
-
     if (interaction.isButton()) {
       if (interaction.customId.startsWith('help_')) {
         try {
