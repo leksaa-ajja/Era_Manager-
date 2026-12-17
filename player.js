@@ -1071,10 +1071,10 @@ async function handleInteraction(client, i, player, channel) {
                     return;
                 }
                 if (player.paused) {
-                    player.pause(false);
+                    await player.pause(false);
                     await sendEmbed(channel, t.controls?.playbackResumed || '▶️ **Playback has been resumed!**');
                 } else {
-                    player.pause(true);
+                    await player.pause(true);
                     await sendEmbed(channel, t.controls?.playbackPaused || '⏸️ **Playback has been paused!**');
                 }
                 await refreshNowPlayingPanel(client, player.guildId);
@@ -1152,7 +1152,7 @@ async function handleInteraction(client, i, player, channel) {
         case 'player_filter_select': {
             const selectedFilter = i.values?.[0];
             if (selectedFilter === '__clear__') {
-                player.filters.clearFilters();
+                await player.filters.clearFilters();
                 guildActiveFilter.delete(player.guildId);
                 await refreshNowPlayingPanel(client, player.guildId);
                 await sendEmbed(channel, '🧹 **Filters cleared.**');
@@ -1169,7 +1169,7 @@ async function handleInteraction(client, i, player, channel) {
             break;
         }
         case 'player_filter_clear': {
-            player.filters.clearFilters();
+            await player.filters.clearFilters();
             guildActiveFilter.delete(player.guildId);
             await refreshNowPlayingPanel(client, player.guildId);
             await sendEmbed(channel, '🧹 **Filters cleared.**');
@@ -1209,6 +1209,12 @@ async function handleInteraction(client, i, player, channel) {
 
 async function handlePlayerModalSubmit(client, modal, player, channel) {
     await modal.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
+
+    const activePlayer = player && client.riffy?.players?.get(player.guildId);
+    if (!player || player.destroyed || activePlayer !== player) {
+        await modal.editReply({ content: '⚠️ This music session has ended. Start playback again with /play.' }).catch(() => {});
+        return;
+    }
 
     try {
         if (modal.customId === 'player_modal_addsong') {
