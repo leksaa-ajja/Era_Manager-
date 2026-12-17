@@ -157,7 +157,10 @@ class LavalinkNodeManager {
         const riffyNode = this._findRiffyNodeObjectByConfig(nodeCfg);
         if (riffyNode) {
             if (typeof riffyNode.connect === 'function' && !riffyNode.connected) {
-                try { riffyNode.connect(); return true; } catch (_) {}
+                try {
+                    await riffyNode.connect();
+                    return true;
+                } catch (_) {}
             }
             if (typeof riffyNode.connectNode === 'function' && !riffyNode.connected) {
                 try { riffyNode.connectNode(); return true; } catch (_) {}
@@ -200,10 +203,22 @@ class LavalinkNodeManager {
                 headers: node.password ? { Authorization: node.password } : {},
                 timeout: 3000
             });
-            this.nodeStatus.set(nodeId, { online: true, lastCheck: new Date(), lastError: null });
+            this.nodeStatus.set(nodeId, {
+                ...(this.nodeStatus.get(nodeId) || {}),
+                reachable: true,
+                lastCheck: new Date(),
+                lastError: null
+            });
             return true;
         } catch (error) {
-            this.nodeStatus.set(nodeId, { online: false, lastCheck: new Date(), lastError: error.message });
+            this.nodeStatus.set(nodeId, {
+                ...(this.nodeStatus.get(nodeId) || {}),
+                reachable: false,
+                lastCheck: new Date(),
+                lastError: error.response?.status
+                    ? `HTTP ${error.response.status}`
+                    : error.message
+            });
             return false;
         }
     }
@@ -500,7 +515,8 @@ class LavalinkNodeManager {
     }
 
     startHealthMonitoring() {
-   
+        if (this.healthCheckInterval || this.reconnectInterval) return;
+
         this.healthCheckInterval = setInterval(async () => {
             const connected = this.getConnectedNodeCount();
             const total = this.getTotalNodeCount();
@@ -618,6 +634,10 @@ class LavalinkNodeManager {
         if (this.connectLoopInterval) {
             clearInterval(this.connectLoopInterval);
             this.connectLoopInterval = null;
+        }
+        if (this.reconnectInterval) {
+            clearInterval(this.reconnectInterval);
+            this.reconnectInterval = null;
         }
         if (this.riffy) {
             this.riffy.destroy();
