@@ -64,6 +64,8 @@ const data = new SlashCommandBuilder()
     .addSubcommand(subcommand => subcommand.setName('surprise')
         .setDescription('Generate a random style and color preview')
         .addStringOption(option => option.setName('name').setDescription('Name to preview').setRequired(true).setMaxLength(32)))
+    .addSubcommand(subcommand => subcommand.setName('avatar')
+        .setDescription('View Era Manager’s current bot avatar'))
     .addSubcommand(subcommand => subcommand.setName('reset')
         .setDescription('Reset Era Manager’s nickname in this server'));
 
@@ -214,6 +216,19 @@ module.exports = {
     run: async (client, interaction) => {
         const subcommand = interaction.options.getSubcommand();
         const botMember = interaction.guild?.members?.me;
+
+        if (subcommand === 'avatar') {
+            const avatarUrl = client.user.displayAvatarURL({ extension: 'png', size: 1024 });
+            const gallery = new MediaGalleryBuilder().addItems(item => item.setURL(avatarUrl));
+            const container = new ContainerBuilder()
+                .addTextDisplayComponents(display => display.setContent(`## ${getEmoji('member')} Era Manager Avatar`))
+                .addSeparatorComponents(separator => separator)
+                .addMediaGalleryComponents(gallery);
+            return interaction.reply({
+                components: [container],
+                flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+            });
+        }
 
         if (subcommand === 'reset') {
             if (!await checkNicknamePermissions(interaction, botMember)) return;
