@@ -30,7 +30,7 @@ function btn(label,key,id,style=ButtonStyle.Secondary) {
   if (e) b.setEmoji(e);
   return b;
 }
-function panel(g){const exp=Date.now()+300000,id=a=>'era_customize:'+g+':'+a+':'+exp;return new ContainerBuilder().addTextDisplayComponents(d=>d.setContent('## '+getEmoji('settings')+' Customize Me\nPersonalize **Era Manager** for this server only. Global profile and other servers will not change.')).addSeparatorComponents(s=>s).addTextDisplayComponents(d=>d.setContent('**Profile Customization**\nChoose an option below. This panel expires in 5 minutes.')).addActionRowComponents(new ActionRowBuilder().addComponents(btn('Set Avatar','member',id('avatar')),btn('Set Banner','welcome',id('banner')),btn('Nickname','owner',id('nickname')))).addActionRowComponents(new ActionRowBuilder().addComponents(btn('Style My Name','settings',id('style')),btn('About Me','info',id('bio')),btn('View My Avatar','help',id('view')))).addActionRowComponents(new ActionRowBuilder().addComponents(btn('Reset Profile','warning',id('reset'),ButtonStyle.Danger)));}
+function panel(g){const exp=Date.now()+300000,id=a=>'era_customize:'+g+':'+a+':'+exp;return new ContainerBuilder().addTextDisplayComponents(d=>d.setContent('## '+getEmoji('settings')+' Customize Me\nPersonalize **! ꜱᴏɴɪᴄ 💤** for this server only. Global profile and other servers will not change.')).addSeparatorComponents(s=>s).addTextDisplayComponents(d=>d.setContent('**Profile Customization**\nChoose an option below. This panel expires in 5 minutes.')).addActionRowComponents(new ActionRowBuilder().addComponents(btn('Set Avatar','member',id('avatar')),btn('Set Banner','welcome',id('banner')),btn('Nickname','owner',id('nickname')))).addActionRowComponents(new ActionRowBuilder().addComponents(btn('Style My Name','settings',id('style')),btn('About Me','info',id('bio')),btn('View My Avatar','help',id('view')))).addActionRowComponents(new ActionRowBuilder().addComponents(btn('Reset Profile','warning',id('reset'),ButtonStyle.Danger)));}
 function getStyleState(guildId) {
   if (!styleState.has(guildId)) styleState.set(guildId, {
     typeface: 'Sakura', effect: 'Solid', palette: 'Lavender', custom_color: null
@@ -44,10 +44,10 @@ function colorOf(p) {
 function stylePanel(guild, p, name) {
   return new EmbedBuilder()
     .setColor(colorOf(p))
-    .setAuthor({ name: 'Era Manager • Style My Name' })
+    .setAuthor({ name: '! ꜱᴏɴɪᴄ 💤 • Style My Name' })
     .setTitle('Name style preview')
     .setDescription(
-      'Preview for Era Manager in this server:\n\n# ' + name +
+      'Preview for ! ꜱᴏɴɪᴄ 💤 in this server:\n\n# ' + name +
       '\n\n**Typeface:** ' + p.typeface +
       '\n**Effect:** ' + p.effect +
       '\n**Colors:** ' + (p.custom_color || p.palette)
@@ -56,7 +56,7 @@ function stylePanel(guild, p, name) {
       name: 'Discord profile effects',
       value: 'These are actual Discord server-profile font, effect and color settings—not Unicode nickname substitutions. Discord may change support for these undocumented fields.'
     })
-    .setFooter({ text: 'Only this server’s Era Manager profile is affected.' });
+    .setFooter({ text: 'Only this server’s ! ꜱᴏɴɪᴄ 💤 profile is affected.' });
 }
 function styleComponents(guildId, ownerId, exp) {
   const id = action => 'era_style:' + guildId + ':' + action + ':' + exp + ':' + ownerId;
@@ -147,7 +147,7 @@ async function imageUri(raw) {
 async function updateGuildBotProfile(client, guildId, body, reason) {
   return client.rest.patch('/guilds/' + guildId + '/members/@me', {
     body,
-    reason: reason || 'Server profile customized through Era Manager'
+    reason: reason || 'Server profile customized through ! ꜱᴏɴɪᴄ 💤'
   });
 }
 function currentBotName(i) {
@@ -258,7 +258,7 @@ module.exports = {
       } else if (action === 'view') {
         const me = i.guild.members.me || await i.guild.members.fetchMe().catch(() => null);
         const url = me && me.displayAvatarURL({ extension: 'png', size: 1024 });
-        await reply(i,'Era Manager Avatar',[me?.avatar ? 'Server-specific avatar.' : 'Global avatar fallback is being displayed.'],url);
+        await reply(i,'! ꜱᴏɴɪᴄ 💤 Avatar',[me?.avatar ? 'Server-specific avatar.' : 'Global avatar fallback is being displayed.'],url);
       } else if (action === 'reset') {
         try {
           await updateGuildBotProfile(c,guildId,{
