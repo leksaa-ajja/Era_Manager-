@@ -156,9 +156,9 @@ module.exports = async (client, message) => {
 
                 const welcome = buildPaleCard(`${getEmoji('music', client)} Welcome to Era !`, [
                     'Your music companion on Discord.\nHigh-quality music playback with a smooth, simple experience.',
-                    `${getEmoji('play', client)} **Quick Start:** \`/play\` to start listening\\n` +
-                    `${getEmoji('help', client)} **Browse Commands:** \`/help\` for the full command list\\n` +
-                    `${getEmoji('tools', client)} **Fix Player:** \`/forcefix\` for voice connection troubleshooting\\n` +
+                    `${getEmoji('play', client)} **Quick Start:** \`/play\` to start listening\n` +
+                    `${getEmoji('help', client)} **Browse Commands:** \`/help\` for the full command list\n` +
+                    `${getEmoji('tools', client)} **Fix Player:** \`/forcefix\` for voice connection troubleshooting\n` +
                     `${getEmoji('support', client)} **Get Support:** \`/support\` for help and support server`,
                     `**Why Era !?**\n${getEmoji('music', client)} Music playback and queue controls\n${getEmoji('playlist', client)} Playlist management\n${getEmoji('settings', client)} Audio filters and playback settings\n${getEmoji('uptime', client)} 24/7 playback option`
                 ]);
