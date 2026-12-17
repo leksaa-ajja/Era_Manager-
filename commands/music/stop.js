@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { autoplayCollection } = require('../../mongodb.js');
+const { getAutoplaySettings } = require('../../mongodb.js');
 const { cleanupTrackMessages } = require('../../player.js');
 const { checkVoiceChannel } = require('../../utils/voiceChannelCheck.js');
 const { sendSuccessResponse, handleCommandError, safeDeferReply } = require('../../utils/responseHandler.js');
@@ -18,7 +18,10 @@ module.exports = {
             const lang = await getLang(interaction.guildId);
             const t = lang.music.stop;
 
-            const player = client.riffy.players.get(interaction.guildId);
+            const player = client.riffy?.players?.get(interaction.guildId);
+            if (!player || player.destroyed) {
+                return await sendSuccessResponse(interaction, 'There is no active music player in this server.');
+            }
             const check = await checkVoiceChannel(interaction, player);
             
             if (!check.allowed) {
@@ -30,8 +33,8 @@ module.exports = {
                 return reply;
             }
 
-            const settings = await autoplayCollection.findOne({ guildId: interaction.guildId });
-            const is24_7 = settings?.twentyfourseven;
+            const settings = await getAutoplaySettings(interaction.guildId).catch(() => ({}));
+            const is24_7 = settings?.twentyfourseven === true;
 
             await cleanupTrackMessages(client, player);
 
