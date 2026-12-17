@@ -253,7 +253,9 @@ module.exports = {
     }
 
     if (!isModal) {
-      if (action === 'view') {
+      if (action === 'style') {
+        await showStyle(i, guildId, i.user.id, exp);
+      } else if (action === 'view') {
         const me = i.guild.members.me || await i.guild.members.fetchMe().catch(() => null);
         const url = me && me.displayAvatarURL({ extension: 'png', size: 1024 });
         await reply(i,'Era Manager Avatar',[me?.avatar ? 'Server-specific avatar.' : 'Global avatar fallback is being displayed.'],url);
