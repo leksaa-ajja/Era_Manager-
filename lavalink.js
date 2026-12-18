@@ -23,6 +23,7 @@ class LavalinkNodeManager {
         this.connectionPromise = null;
         this.connectionResolve = null;
         this.refreshPromise = null;
+        this.reconnectPromise = null;
         
         this.initializeNodes();
     }
@@ -246,21 +247,31 @@ class LavalinkNodeManager {
     }
 
     async reconnectNodesNow(maxWaitTime = 8000) {
-        await this.checkAllNodesHealth().catch(() => {});
-        const attempted = await this.forceConnectAllNodes();
+        // Health checks and node connection attempts must not overlap when the
+        // periodic loops and command handlers request recovery simultaneously.
+        if (this.reconnectPromise) return this.reconnectPromise;
 
-        const start = Date.now();
-        while (Date.now() - start < maxWaitTime) {
-            if (this.hasConnectedNodes()) return true;
-       
-            const eventConnected = await Promise.race([
-                this.waitForNodeConnectEvent(800),
-                new Promise(res => setTimeout(() => res(false), 800))
-            ]);
-            if (eventConnected && this.hasConnectedNodes()) return true;
-            await new Promise(res => setTimeout(res, 400));
-        }
-        return attempted && this.hasConnectedNodes();
+        this.reconnectPromise = (async () => {
+            await this.checkAllNodesHealth().catch(() => {});
+            const attempted = await this.forceConnectAllNodes();
+
+            const start = Date.now();
+            while (Date.now() - start < maxWaitTime) {
+                if (this.hasConnectedNodes()) return true;
+
+                const eventConnected = await Promise.race([
+                    this.waitForNodeConnectEvent(800),
+                    new Promise(res => setTimeout(() => res(false), 800))
+                ]);
+                if (eventConnected && this.hasConnectedNodes()) return true;
+                await new Promise(res => setTimeout(res, 400));
+            }
+            return attempted && this.hasConnectedNodes();
+        })().finally(() => {
+            this.reconnectPromise = null;
+        });
+
+        return this.reconnectPromise;
     }
 
     async refreshRiffy() {
