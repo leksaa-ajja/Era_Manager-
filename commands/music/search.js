@@ -269,6 +269,11 @@ module.exports = {
                     return;
                 }
 
+                // Lock selection before the first await so rapid/double clicks
+                // cannot enqueue the same result more than once.
+                if (selectionHandled) return;
+                selectionHandled = true;
+
                 const selectedTrack = tracks[trackIndex];
                 selectedTrack.info.requester = interaction.user.username;
                 player.queue.add(selectedTrack);
@@ -283,6 +288,7 @@ module.exports = {
                 if (!player.connected || player.connection?.isReady === false || player.destroyed) {
                     player.queue.remove(player.queue.length - 1, 1);
                     requesters.delete(selectedTrack.info.uri);
+                    selectionHandled = false;
                     await interaction.editReply({
                         components: [buildPaleCard(
                             '⚠️ Voice Connection Failed',
@@ -294,7 +300,6 @@ module.exports = {
                     return;
                 }
 
-                selectionHandled = true;
                 if (!player.playing && !player.paused && player.queue.length > 0) await player.play();
 
                 collector.stop('selected');
