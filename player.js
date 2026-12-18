@@ -406,10 +406,6 @@ async function initializePlayer(client) {
     client.nodeManager = nodeManager;
 
     client.riffy.on("playerCreate", (player) => {
-        // Show the idle voice-channel hint as soon as Era ! joins a voice channel.
-        if (client.statusManager && player.voiceChannel) {
-            client.statusManager.setVoiceChannelStatus(player.guildId, null, player.voiceChannel).catch(() => {});
-        }
         if (enableVoiceChannelIdPatch) {
             patchVoiceChannelIdSupport(player);
         }
