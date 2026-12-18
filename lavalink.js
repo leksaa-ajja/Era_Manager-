@@ -487,9 +487,21 @@ class LavalinkNodeManager {
     }
 
     async waitForNodeConnectEvent(timeout = 8000) {
+        // A node may connect while reconnectNodesNow() is still running.
+        // Check live state before subscribing so an already-fired event cannot
+        // leave callers waiting for the full timeout unnecessarily.
+        if (this.hasConnectedNodes()) return true;
+
         return new Promise((resolve) => {
             if (!this.riffy) {
                 resolve(false);
+                return;
+            }
+
+            // Recheck immediately before registering the event listener to
+            // close the small race between the first state check and subscribe.
+            if (this.hasConnectedNodes()) {
+                resolve(true);
                 return;
             }
 
@@ -558,7 +570,14 @@ class LavalinkNodeManager {
         const lang = getLangSync();
         console.log(`${colors.cyan}[ LAVALINK ][WAIT ]${colors.reset} ${colors.yellow}${lang.console?.lavalink?.waitingForConnection || 'Waiting for Lavalink node connection...'}${colors.reset}`);
 
-        await this.reconnectNodesNow(5000);
+        const reconnected = await this.reconnectNodesNow(5000);
+        if (reconnected || this.hasConnectedNodes()) {
+            const count = this.getConnectedNodeCount();
+            const lang = getLangSync();
+            console.log(`${colors.cyan}[ LAVALINK ][READY]${colors.reset} ${colors.green}${lang.console?.lavalink?.nodeAvailable?.replace('{count}', count) || `Node available (${count} connected)`}${colors.reset}`);
+            return true;
+        }
+
         const eventConnected = await this.waitForNodeConnectEvent(8000);
         if (eventConnected || this.hasConnectedNodes()) {
             const count = this.getConnectedNodeCount();
