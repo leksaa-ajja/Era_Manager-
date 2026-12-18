@@ -37,31 +37,10 @@ class StatusManager {
         }
     }
 
-    async setPlayingStatus(trackTitle) {
-        this.stopCurrentStatus();
-        this.isPlaying = true;
-        
-        const activity = `🎵 ${trackTitle}`;
-     
-        await this.client.user.setPresence({
-            activities: [{
-                name: activity,
-                type: ActivityType.Listening
-            }],
-            status: require('../config').activityStatus || 'idle'
-        });
-        
-        this.currentInterval = setInterval(async () => {
-            if (this.isPlaying) {
-                await this.client.user.setPresence({
-                    activities: [{
-                        name: activity,
-                        type: ActivityType.Listening
-                    }],
-                    status: require('../config').activityStatus || 'idle'
-                });
-            }
-        }, 30000);
+    async setPlayingStatus() {
+        // Keep the same default Watching presence while music is playing.
+        // Track titles are shown in the voice-channel status instead.
+        await this.setDefaultStatus();
     }
 
     async setVoiceChannelStatus(guildId, trackTitle = null, channelId = null) {
@@ -234,7 +213,7 @@ class StatusManager {
         const config = require('../config');
         const defaultActivity = {
             name: config.activityName || '🎵 Ready for music!',
-            type: ActivityType[config.activityType?.toUpperCase()] || ActivityType.Watching
+            type: ActivityType.Watching
         };
         
         await this.client.user.setPresence({
