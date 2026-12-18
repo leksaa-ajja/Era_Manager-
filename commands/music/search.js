@@ -296,8 +296,17 @@ module.exports = {
                 }
 
                 if (!player.connected || player.connection?.isReady === false || player.destroyed) {
-                    player.queue.remove(player.queue.length - 1, 1);
-                    requesters.delete(selectedTrack.info.uri);
+                    // Other play commands can enqueue while this collector waits.
+                    // Remove this exact object, never blindly remove the queue tail.
+                    const selectedQueueIndex = player.queue.indexOf(selectedTrack);
+                    if (selectedQueueIndex !== -1) {
+                        player.queue.remove(selectedQueueIndex, 1);
+                    }
+                    const sameUriStillQueued = player.queue.some(track => track?.info?.uri === selectedTrack.info.uri);
+                    const sameUriIsCurrent = player.current?.info?.uri === selectedTrack.info.uri;
+                    if (!sameUriStillQueued && !sameUriIsCurrent) {
+                        requesters.delete(selectedTrack.info.uri);
+                    }
                     selectionHandled = false;
                     await interaction.editReply({
                         components: [buildPaleCard(
