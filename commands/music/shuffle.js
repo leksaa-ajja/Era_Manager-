@@ -1,4 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
+const { getLavalinkManager } = require('../../lavalink.js');
 const { checkVoiceChannel } = require('../../utils/voiceChannelCheck.js');
 const { checkQueue } = require('../../utils/playerValidation.js');
 const { sendSuccessResponse, handleCommandError, safeDeferReply } = require('../../utils/responseHandler.js');
@@ -7,6 +8,12 @@ const { getLang } = require('../../utils/languageLoader');
 const data = new SlashCommandBuilder()
   .setName("shuffle")
   .setDescription("Shuffle the current song queue");
+
+function getActiveRiffy(client) {
+    const activeRiffy = getLavalinkManager()?.riffy || client.riffy;
+    if (activeRiffy && client.riffy !== activeRiffy) client.riffy = activeRiffy;
+    return activeRiffy;
+}
 
 module.exports = {
     data: data,
@@ -17,7 +24,7 @@ module.exports = {
             const lang = await getLang(interaction.guildId);
             const t = lang.music.shuffle;
 
-            const player = client.riffy.players.get(interaction.guildId);
+            const player = getActiveRiffy(client)?.players?.get(interaction.guildId);
             const check = await checkVoiceChannel(interaction, player);
             
             if (!check.allowed) {
