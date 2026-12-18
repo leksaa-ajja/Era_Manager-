@@ -1623,15 +1623,19 @@ async function applyFilterByKey(player, selectedFilter) {
 }
 
 function createProgressBar(current, total, length = 20) {
-    const progress = Math.round((current / total) * length);
-    const emptyProgress = length - progress;
+    const safeLength = Number.isFinite(length) ? Math.max(1, Math.floor(length)) : 20;
+    const safeCurrent = Number.isFinite(Number(current)) ? Math.max(0, Number(current)) : 0;
+    const safeTotal = Number.isFinite(Number(total)) ? Math.max(0, Number(total)) : 0;
+    // Streams and resolver results may report unknown duration. Clamp progress
+    // so NaN, Infinity or a position overrun cannot break String.repeat().
+    const ratio = safeTotal > 0 ? safeCurrent / safeTotal : 0;
+    const progress = Math.min(safeLength, Math.max(0, Math.round(ratio * safeLength)));
+    const emptyProgress = safeLength - progress;
     const progressText = '▓'.repeat(progress);
     const emptyProgressText = '░'.repeat(emptyProgress);
-    
-    const currentTime = formatDuration(current);
-    const totalTime = formatDuration(total);
-    
-    return `\`${currentTime}\` ${progressText}${emptyProgressText} \`${totalTime}\``;
+    const currentTime = formatDuration(safeCurrent);
+    const totalTime = formatDuration(safeTotal);
+    return `\`${currentTime}\` ${progressText}${emptyProgressText} \`${totalTime}\`;
 }
 
 async function startProgressUpdates(client, guildId, message, player, track) {
@@ -1672,7 +1676,9 @@ async function startProgressUpdates(client, guildId, message, player, track) {
 
             const currentPosition = player.position;
             const totalDuration = track.info.length;
-            const progress = Math.min(100, Math.round((currentPosition / totalDuration) * 100));
+            const progress = Number.isFinite(totalDuration) && totalDuration > 0
+                ? Math.min(100, Math.max(0, Math.round((currentPosition / totalDuration) * 100)))
+                : 0;
 
             const progressBar = createProgressBar(currentPosition, totalDuration);
             const lang = await getLang(guildId).catch(() => ({ console: { player: {} } }));
