@@ -33,7 +33,9 @@ function getPlayer(client, guildId) {
 async function waitForConnection(player, timeoutMs = 12000) {
     const started = Date.now();
     while (Date.now() - started < timeoutMs) {
-        if (player?.connected && !player.destroyed) return true;
+        const voiceReady = player?.connection?.isReady;
+        if (player?.connected && voiceReady !== false && !player.destroyed) return true;
+        if (!player || player.destroyed) return false;
         await new Promise(resolve => setTimeout(resolve, 200));
     }
     return false;
@@ -58,7 +60,7 @@ async function recreatePlayer(client, guildId) {
 
     const { cleanupTrackMessages } = require('../../player.js');
     await cleanupTrackMessages(client, oldPlayer).catch(() => {});
-    oldPlayer.destroy();
+    await Promise.resolve(oldPlayer.destroy());
     await new Promise(resolve => setTimeout(resolve, 700));
     const newPlayer = client.riffy.createConnection({ guildId, voiceChannel, textChannel, deaf: true });
     if (!await waitForConnection(newPlayer)) {
@@ -67,10 +69,10 @@ async function recreatePlayer(client, guildId) {
     }
     if (current) newPlayer.queue.add(current);
     for (const track of queued) newPlayer.queue.add(track);
-    if (typeof newPlayer.setVolume === 'function') newPlayer.setVolume(volume);
+    if (typeof newPlayer.setVolume === 'function') await newPlayer.setVolume(volume);
     if (typeof newPlayer.setLoop === 'function') newPlayer.setLoop(loop);
     if (wasPlaying && newPlayer.queue.length > 0) {
-        newPlayer.play();
+        await newPlayer.play();
         if (wasPaused) {
             await new Promise(resolve => setTimeout(resolve, 600));
             await newPlayer.pause(true);
