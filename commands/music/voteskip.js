@@ -1,4 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
+const { getLavalinkManager } = require('../../lavalink.js');
 const { checkVoiceChannel } = require('../../utils/voiceChannelCheck.js');
 const { checkCurrentTrack } = require('../../utils/playerValidation.js');
 const { sendErrorResponse, sendSuccessResponse, handleCommandError, safeDeferReply } = require('../../utils/responseHandler.js');
@@ -10,6 +11,12 @@ const data = new SlashCommandBuilder()
 
 const voteSkipMap = new Map();
 
+function getActiveRiffy(client) {
+    const activeRiffy = getLavalinkManager()?.riffy || client.riffy;
+    if (activeRiffy && client.riffy !== activeRiffy) client.riffy = activeRiffy;
+    return activeRiffy;
+}
+
 module.exports = {
     data: data,
     run: async (client, interaction) => {
@@ -19,7 +26,7 @@ module.exports = {
             const lang = await getLang(interaction.guildId);
             const t = lang.music.voteskip;
 
-            const player = client.riffy.players.get(interaction.guildId);
+            const player = getActiveRiffy(client)?.players?.get(interaction.guildId);
             const check = await checkVoiceChannel(interaction, player);
             
             if (!check.allowed) {
