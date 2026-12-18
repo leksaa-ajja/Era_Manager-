@@ -69,8 +69,48 @@ class LavalinkNodeManager {
 
             this.riffy = new Riffy(this.client, nodesToUse, {
                 send: (payload) => {
-                    const guild = this.client.guilds.cache.get(payload.d.guild_id);
-                    if (guild) guild.shard.send(payload);
+                    const guildId = payload?.d?.guild_id;
+                    if (!guildId) {
+                        console.error('[ VOICE SEND ] Rejected Lavalink gateway payload: missing guild_id.');
+                        return;
+                    }
+
+                    const guild = this.client.guilds.cache.get(guildId);
+                    const sendViaGuild = guild?.shard?.send;
+                    if (typeof sendViaGuild === 'function') {
+                        try {
+                            sendViaGuild.call(guild.shard, payload);
+                            this.voiceSendWarnings?.delete(guildId);
+                            return;
+                        } catch (error) {
+                            console.warn(`[ VOICE SEND ] Guild shard send failed; guild=${guildId}; trying shard fallback: ${error?.message || error}`);
+                        }
+                    }
+
+                    // A guild can be absent from cache during startup/reconnect.
+                    // Route the gateway payload directly to its owning shard.
+                    const shards = this.client.ws?.shards;
+                    const shardCount = shards?.size || 0;
+                    if (shardCount > 0 && /^\\d{17,20}$/.test(String(guildId))) {
+                        const shardId = Number((BigInt(guildId) >> 22n) % BigInt(shardCount));
+                        const shard = shards.get(shardId);
+                        if (shard && typeof shard.send === 'function') {
+                            try {
+                                shard.send(payload);
+                                this.voiceSendWarnings?.delete(guildId);
+                                return;
+                            } catch (error) {
+                                console.error(`[ VOICE SEND ] Direct shard send failed; guild=${guildId}; shard=${shardId}; error=${error?.message || error}`);
+                                return;
+                            }
+                        }
+                    }
+
+                    if (!this.voiceSendWarnings) this.voiceSendWarnings = new Set();
+                    if (!this.voiceSendWarnings.has(guildId)) {
+                        this.voiceSendWarnings.add(guildId);
+                        console.error(`[ VOICE SEND ] Could not route Lavalink gateway payload; guild=${guildId}; cachedGuild=${Boolean(guild)}; availableShards=${shardCount}`);
+                    }
                 },
                 defaultSearchPlatform: "ytsearch",
                 restVersion: "v4",
