@@ -1303,7 +1303,7 @@ async function sendEmbed(channel, message) {
 async function adjustVolume(player, channel, amount, t = {}) {
     const currentVolume = Number.isFinite(Number(player.volume)) ? Number(player.volume) : 100;
     const newVolume = Math.min(200, Math.max(0, currentVolume + amount));
-    if (newVolume === player.volume) {
+    if (newVolume === currentVolume) {
         await sendEmbed(channel, amount > 0 ? (t.controls?.volumeMax || '🔊 **Volume is already at maximum!**') : (t.controls?.volumeMin || '🔉 **Volume is already at minimum!**'));
     } else {
         await player.setVolume(newVolume);
@@ -1320,7 +1320,7 @@ async function toggleLoop(player, channel, t = {}) {
             ? "queue"
             : "none";
 
-    player.setLoop(nextMode);
+    await Promise.resolve(player.setLoop(nextMode));
 
     if (nextMode === "track") {
         await sendEmbed(channel, t.controls?.trackLoopActivated || "🔁 **Track loop is activated!**");
@@ -1332,7 +1332,7 @@ async function toggleLoop(player, channel, t = {}) {
 }
 
 async function disableLoop(player, channel, t = {}) {
-    player.setLoop("none");
+    await Promise.resolve(player.setLoop("none"));
     await sendEmbed(channel, t.controls?.loopDisabled || "❌ **Loop is disabled!**");
 }
 
