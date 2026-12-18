@@ -1442,34 +1442,55 @@ async function showLyrics(channel, player) {
         type: 'lyrics'
     });
 
+        let interval;
         const updateLyrics = async () => {
-        const currentTime = Math.floor(player.position / 1000); 
-        const totalLines = lines.length;
+        // Stop updating this panel once its player or track is no longer active.
+        const activePlayer = client.riffy?.players?.get(guildId);
+        if (!activePlayer || activePlayer !== player || player.destroyed ||
+            player.current?.info?.uri !== track.uri) {
+            if (interval) clearInterval(interval);
+            return;
+        }
 
-        const linesPerSecond = totalLines / songDuration; 
-        const currentLineIndex = Math.floor(currentTime * linesPerSecond); 
+        const totalLines = lines.length;
+        if (!totalLines) return;
+
+        const currentPosition = Number(player.position);
+        const safePosition = Number.isFinite(currentPosition) ? Math.max(0, currentPosition) : 0;
+        const safeDuration = Number.isFinite(songDuration) && songDuration > 0 ? songDuration : 0;
+        const currentLineIndex = safeDuration > 0
+            ? Math.min(totalLines - 1, Math.floor((safePosition / 1000) * (totalLines / safeDuration)))
+            : 0;
 
         const start = Math.max(0, currentLineIndex - 3);
         const end = Math.min(totalLines, currentLineIndex + 3);
-        const visibleLines = lines.slice(start, end).join('\n');
+        const visibleLines = lines.slice(start, end).join('\\n');
 
         const lang = await getLang(player.guildId).catch(() => ({ console: { player: {} } }));
         const t = lang.console?.player || {};
         const updatedContainer = new ContainerBuilder()
             .addTextDisplayComponents(
                 (textDisplay) => textDisplay.setContent(
-                    `${(t.lyrics?.liveTitle || '## 🎵 Live Lyrics: {title}').replace('{title}', track.title)}\n\n` +
+                    `${(t.lyrics?.liveTitle || '## 🎵 Live Lyrics: {title}').replace('{title}', track.title)}\\n\\n` +
                     visibleLines
                 )
             );
-        await message.edit({ 
+        await message.edit({
             components: [updatedContainer, row],
             flags: MessageFlags.IsComponentsV2
+        }).catch(error => {
+            console.warn(`[ LYRICS ] Live update failed; guild=${guildId}; error=${error?.message || error}`);
         });
     };
 
-    const interval = setInterval(updateLyrics, 3000);
-    updateLyrics(); 
+    interval = setInterval(() => {
+        updateLyrics().catch(error => {
+            console.warn(`[ LYRICS ] Update cycle failed; guild=${guildId}; error=${error?.message || error}`);
+        });
+    }, 3000);
+    updateLyrics().catch(error => {
+        console.warn(`[ LYRICS ] Initial update failed; guild=${guildId}; error=${error?.message || error}`);
+    });
 
     const collector = message.createMessageComponentCollector({ time: 300000 });
 
