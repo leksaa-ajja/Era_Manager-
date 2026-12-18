@@ -83,6 +83,13 @@ module.exports = {
             const t = lang.music.play;
 
             const query = interaction.options.getString('name');
+            if (typeof query !== 'string' || !query.trim()) {
+                return sendErrorResponse(
+                    interaction,
+                    'Please provide a song name or a supported music link.',
+                    5000
+                );
+            }
 
             const deferred = await safeDeferReply(interaction);
 
