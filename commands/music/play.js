@@ -104,7 +104,7 @@ module.exports = {
             const deferred = await safeDeferReply(interaction);
 
             if (!deferred && !interaction.deferred && !interaction.replied) return;
-            const existingPlayer = client.riffy.players.get(interaction.guildId);
+            const existingPlayer = getActiveRiffy(client)?.players?.get(interaction.guildId);
             const voiceCheck = await checkVC(interaction, existingPlayer);
             if (!voiceCheck.allowed) {
                 const reply = await interaction.editReply(voiceCheck.response);
@@ -240,13 +240,13 @@ module.exports = {
             } else {
                 let resolve;
                 try {
-                    resolve = await client.riffy.resolve({ query, requester: interaction.user.username });
+                    resolve = await getActiveRiffy(client).resolve({ query, requester: interaction.user.username });
                 } catch (err) {
                     const msg = err?.message || '';
                     if (msg.includes('fetch failed') || msg.includes('No nodes are available') || (err.cause && err.cause.code === 'ECONNREFUSED')) {
                         await nodeManager.reconnectNodesNow?.(5000).catch(() => {});
                         await nodeManager.ensureNodeAvailable();
-                        resolve = await client.riffy.resolve({ query, requester: interaction.user.username });
+                        resolve = await getActiveRiffy(client).resolve({ query, requester: interaction.user.username });
                     } else {
                         throw err;
                     }
@@ -293,7 +293,7 @@ module.exports = {
             for (let i = 0; i < Math.min(tracksToQueue.length, maxTracks); i++) {
                 const trackQuery = tracksToQueue[i];
                 try {
-                    const resolve = await client.riffy.resolve({ query: trackQuery, requester: interaction.user.username });
+                    const resolve = await getActiveRiffy(client).resolve({ query: trackQuery, requester: interaction.user.username });
                     if (resolve && resolve.tracks && resolve.tracks.length > 0) {
                         const trackInfo = resolve.tracks[0];
                         player.queue.add(trackInfo);
