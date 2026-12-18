@@ -41,20 +41,10 @@ process.on('unhandledRejection', (error) => {
         return;
     }
     
-    if (error && error.message && (
-        error.message.includes('Cannot read properties of null') ||
-        error.message.includes('track.info') ||
-        error.message.includes('thumbnail') ||
-        error.message.includes('player.restart is not a function') ||
-        error.message.includes('restart is not a function')
-    )) {
-   
-        if (error.message.includes('player.restart') || error.message.includes('restart is not a function')) {
-            console.warn(`${colors.cyan}[ LAVALINK ]${colors.reset} ${colors.yellow}Ignoring Riffy reconnect bug: ${error.message}${colors.reset}`);
-        }
-        return;
-    }
-    
+    // Do not blanket-ignore null/track/thumbnail failures. Those messages can
+    // originate in application code and may explain broken playback or panels.
+    // Keep only the known, explicitly handled empty-autoplay-queue case above.
+
     // timeout errors
     if (error && (error.cause || error.message)) {
         const cause = error.cause || {};
@@ -74,14 +64,9 @@ process.on('unhandledRejection', (error) => {
 
 process.on('uncaughtException', (error) => {
     const lang = getLangSync();
-    if (error && error.message && (
-        error.message.includes('Cannot read properties of null') ||
-        error.message.includes('track.info') ||
-        error.message.includes('thumbnail')
-    )) {
-        console.warn(lang.console?.bot?.riffyThumbnailError?.replace('{message}', error.message) || `[ Riffy ] Ignoring thumbnail error: ${error.message}`);
-        return;
-    }
+    // Uncaught exceptions are always surfaced. Broad message matching here
+    // previously hid unrelated runtime faults that happened to mention tracks
+    // or thumbnails.
     console.error(lang.console?.bot?.uncaughtException || 'Uncaught Exception:', error);
 });
 
