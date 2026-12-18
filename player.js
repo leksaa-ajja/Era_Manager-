@@ -381,8 +381,8 @@ async function initializePlayer(client) {
                 errorMessage = t.trackError?.timeoutMessage || 'Connection timeout while loading the track.';
             }
             const trackErrorCard = cardFromMessage(
-                `${t.trackError?.title || '## ⚠️ Track Error'}\\n\\n` +
-                `${errorMessage}\\n` +
+                `${t.trackError?.title || '## ⚠️ Track Error'}\n\n` +
+                `${errorMessage}\n` +
                 `${t.trackError?.skipping || 'Skipping to the next song...'}`,
                 'Track Error'
             );
@@ -403,7 +403,7 @@ async function initializePlayer(client) {
 
     // Riffy 1.0.12 emits "trackError"; keep the legacy event listener for older builds.
     client.riffy.on("trackError", handleTrackFailure);
-    client.riffy.on("trackException", handleTrackFailure);
+    client.riffy.on("trackException", (player, error) => handleTrackFailure(player, null, { exception: error }));
 
     client.riffy.on("trackStuck", (player, track, payload) => {
         const title = track?.info?.title || 'unknown';
