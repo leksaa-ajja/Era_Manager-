@@ -1,4 +1,5 @@
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const { getLavalinkManager } = require('../../lavalink.js');
 const { checkVoiceChannel } = require('../../utils/voiceChannelCheck.js');
 const { checkQueueOrTrack } = require('../../utils/playerValidation.js');
 const { handleCommandError, safeDeferReply, buildPaleCard, sanitizeTitle, stripLeadingIcons } = require('../../utils/responseHandler.js');
@@ -9,6 +10,12 @@ const data = new SlashCommandBuilder()
   .setName("queue")
   .setDescription("Show the current song queue");
 
+function getActiveRiffy(client) {
+    const activeRiffy = getLavalinkManager()?.riffy || client.riffy;
+    if (activeRiffy && client.riffy !== activeRiffy) client.riffy = activeRiffy;
+    return activeRiffy;
+}
+
 module.exports = {
     data: data,
     run: async (client, interaction) => {
@@ -18,7 +25,7 @@ module.exports = {
             const lang = await getLang(interaction.guildId);
             const t = lang.music.queue;
 
-            const player = client.riffy.players.get(interaction.guildId);
+            const player = getActiveRiffy(client)?.players?.get(interaction.guildId);
             const check = await checkVoiceChannel(interaction, player);
             
             if (!check.allowed) {
