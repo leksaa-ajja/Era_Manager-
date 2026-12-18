@@ -1,51 +1,49 @@
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { getEmoji } = require('../../UI/emojis/emoji');
 const { setAutoplaySetting } = require('../../mongodb.js');
-const { sendSuccessResponse, handleCommandError, safeDeferReply } = require('../../utils/responseHandler.js');
-const { getLang } = require('../../utils/languageLoader');
+const { handleCommandError, safeDeferReply, buildPaleCard } = require('../../utils/responseHandler.js');
 
 const data = new SlashCommandBuilder()
-  .setName("autoplay")
-  .setDescription("Toggle autoplay for the server")
+  .setName('autoplay')
+  .setDescription('Toggle autoplay for the server')
   .addBooleanOption(option =>
-    option.setName("enable")
-      .setDescription("Toggle autoplay on / off")
+    option.setName('enable')
+      .setDescription('Toggle autoplay on / off')
       .setRequired(true)
   );
 
 module.exports = {
-    data: data,
+    data,
     run: async (client, interaction) => {
         try {
             const deferred = await safeDeferReply(interaction);
             if (!deferred && !interaction.deferred && !interaction.replied) return;
-            const lang = await getLang(interaction.guildId);
-            const t = lang.music.autoplay;
 
             const enable = interaction.options.getBoolean('enable');
-            const guildId = interaction.guild.id;
+            const settingResult = await setAutoplaySetting(interaction.guildId, 'autoplay', enable);
+            const successEmoji = getEmoji('success', client) || '✅';
+            const warningEmoji = getEmoji('warning', client) || '⚠️';
 
-            const settingResult = await setAutoplaySetting(guildId, 'autoplay', enable);
+            const body = enable
+                ? `${successEmoji} Autoplay is activated successfully — once your queue finishes, the player will automatically add recommended tracks so your listening session never stops.`
+                : `${successEmoji} Autoplay is deactivated successfully. Playback will halt after the queued songs finish, giving you control to manually add the next selection.`;
+            const tip = enable
+                ? 'Tip: Keep adding songs or toggle autoplay again to pause the recommendation stream after a few songs.'
+                : 'Tip: Enable autoplay to keep the music flowing with related tracks after your queue ends.';
 
-            const content = enable 
-                ? t.enabled.title + '\n\n' + t.enabled.message + '\n\n' + t.enabled.note
-                : t.disabled.title + '\n\n' + t.disabled.message + '\n\n' + t.disabled.note;
+            const sections = [body, tip];
+            if (!settingResult.persisted) {
+                sections.push(`${warningEmoji} This setting is active only until the bot restarts because the database is unavailable.`);
+            }
 
-            return await sendSuccessResponse(
-                interaction,
-                content + (settingResult.persisted ? '' : '\n\n⚠️ This setting is active only until the bot restarts because the database is unavailable.'),
-                enable ? '#00ff00' : '#ff0000'
-            );
-
+            const card = buildPaleCard('Autoplay Toggled', sections);
+            return await interaction.editReply({
+                components: [card],
+                flags: MessageFlags.IsComponentsV2,
+                fetchReply: true
+            });
         } catch (error) {
-            const lang = await getLang(interaction.guildId).catch(() => ({ music: { autoplay: { errors: {} } } }));
-            const t = lang.music?.autoplay?.errors || {};
-            
-            return await handleCommandError(
-                interaction,
-                error,
-                'autoplay',
-                (t.title || '## ❌ Error') + '\n\n' + (t.message || 'An error occurred while updating autoplay settings.\nPlease try again later.')
-            );
+            return handleCommandError(interaction, error, 'autoplay');
         }
     }
 };
