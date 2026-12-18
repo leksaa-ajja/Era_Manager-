@@ -27,8 +27,6 @@ const guildTrackMediaCache = new Map();
 const runtimeSavedPlaylists = new Map();
 const musicCard = new EnhancedMusicCard();
 const useGeneratedSongCard = config.generateSongCard !== false;
-const enableVoiceChannelIdPatch = config.enableVoiceChannelIdPatch === true;
-const voiceDebug = config.voiceDebug === true;
 const COMMAND_MENTION_CACHE_TTL_MS = 5 * 60 * 1000;
 let commandMentionCache = {
     expiresAt: 0,
@@ -144,46 +142,6 @@ function createSaveSongModal() {
 
     modal.addComponents(new ActionRowBuilder().addComponents(input));
     return modal;
-}
-
-function patchVoiceChannelIdSupport(player) {
-    const connection = player?.connection;
-    if (!connection || connection.__voiceChannelIdPatchApplied) return;
-
-    connection.__voiceChannelIdPatchApplied = true;
-    connection.voice = connection.voice || {};
-
-    if (!connection.voice.channelId && player.voiceChannel) {
-        connection.voice.channelId = player.voiceChannel;
-    }
-
-    if (typeof connection.setStateUpdate === "function") {
-        const originalSetStateUpdate = connection.setStateUpdate.bind(connection);
-        connection.setStateUpdate = (data) => {
-            originalSetStateUpdate(data);
-            const channelId = data?.channel_id || connection.voiceChannel || player.voiceChannel || null;
-            if (channelId) {
-                connection.voice.channelId = channelId;
-            }
-            if (voiceDebug) {
-                console.log(`[ VOICE DEBUG ] stateUpdate guild=${player.guildId} channelId=${channelId || 'null'} sessionId=${data?.session_id ? 'yes' : 'no'}`);
-            }
-        };
-    }
-
-    if (typeof connection.updatePlayerVoiceData === "function") {
-        const originalUpdatePlayerVoiceData = connection.updatePlayerVoiceData.bind(connection);
-        connection.updatePlayerVoiceData = () => {
-            if (!connection.voice.channelId) {
-                connection.voice.channelId = connection.voiceChannel || player.voiceChannel || null;
-            }
-            if (voiceDebug) {
-                const v = connection.voice || {};
-                console.log(`[ VOICE DEBUG ] updatePlayerVoiceData guild=${player.guildId} channelId=${v.channelId || 'null'} sessionId=${v.sessionId ? 'yes' : 'no'} token=${v.token ? 'yes' : 'no'} endpoint=${v.endpoint ? 'yes' : 'no'}`);
-            }
-            originalUpdatePlayerVoiceData();
-        };
-    }
 }
 
 function stripMediaGallery(components = []) {
@@ -405,14 +363,6 @@ async function initializePlayer(client) {
     client.lavalinkManager = nodeManager;
     client.nodeManager = nodeManager;
 
-    client.riffy.on("playerCreate", (player) => {
-        if (enableVoiceChannelIdPatch) {
-            patchVoiceChannelIdSupport(player);
-        }
-        if (voiceDebug) {
-            console.log(`[ VOICE DEBUG ] playerCreate guild=${player.guildId} voiceChannel=${player.voiceChannel || 'null'} patch=${enableVoiceChannelIdPatch ? 'on' : 'off'}`);
-        }
-    });
 
     client.riffy.on("trackException", async (player, error) => {
         const langSync = getLangSync();
