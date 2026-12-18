@@ -115,6 +115,9 @@ module.exports = {
                 flags: MessageFlags.IsComponentsV2,
                 fetchReply: true 
             });
+            // Keep the last rendered page so collector expiry removes controls
+            // without unexpectedly jumping the user back to page one.
+            let currentQueueContainer = queueContainer;
             setTimeout(() => response.delete().catch(() => {}), 30000);
 
             if (totalPages > 1) {
@@ -141,16 +144,23 @@ module.exports = {
                     prevButton.setDisabled(currentPage === 1);
                     nextButton.setDisabled(currentPage === totalPages);
 
-                    await i.update({ 
-                        components: [updatedContainer, row],
-                        flags: MessageFlags.IsComponentsV2,
-                    });
+                    try {
+                        await i.update({ 
+                            components: [updatedContainer, row],
+                            flags: MessageFlags.IsComponentsV2,
+                        });
+                        currentQueueContainer = updatedContainer;
+                    } catch (error) {
+                        console.warn(`[ QUEUE ] Pagination update failed; guild=${interaction.guildId}; user=${i.user?.id || 'unknown'}; error=${error?.message || error}`);
+                        collector.stop('update_failed');
+                    }
                 });
 
                 collector.on('end', async () => {
                     try {
-                        await response.edit({ components: [queueContainer] }).catch(() => {});
+                        await response.edit({ components: [currentQueueContainer] }).catch(() => {});
                     } catch (error) {
+                        console.warn(`[ QUEUE ] Failed to remove expired pagination controls; guild=${interaction.guildId}; error=${error?.message || error}`);
                     }
                 });
             }
