@@ -39,7 +39,8 @@ module.exports = {
             const playlistName = interaction.options.getString('name');
             const userId = interaction.user.id;
 
-            const activeRiffy = nodeManager?.riffy || getLavalinkManager()?.riffy || client.riffy;
+            const nodeManager = getLavalinkManager();
+            const activeRiffy = nodeManager?.riffy || client.riffy;
             if (activeRiffy && client.riffy !== activeRiffy) client.riffy = activeRiffy;
             const existingPlayer = activeRiffy?.players?.get(interaction.guildId);
             const voiceCheck = await checkVC(interaction, existingPlayer);
@@ -80,7 +81,6 @@ module.exports = {
                 );
             }
 
-            const nodeManager = getLavalinkManager();
             if (!nodeManager) {
                 return sendErrorResponse(
                     interaction,
