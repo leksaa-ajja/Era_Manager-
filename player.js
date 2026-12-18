@@ -396,7 +396,7 @@ async function initializePlayer(client) {
         }
 
         if (player && !player.destroyed) {
-            try { player.stop(); } catch (stopError) {
+            try { await player.stop(); } catch (stopError) {
                 console.warn(`[ LAVALINK ][TRACK ERROR ] Could not stop failed track: ${stopError?.message || stopError}`);
             }
         }
@@ -406,7 +406,7 @@ async function initializePlayer(client) {
     client.riffy.on("trackError", handleTrackFailure);
     client.riffy.on("trackException", (player, error) => handleTrackFailure(player, null, { exception: error }));
 
-    client.riffy.on("trackStuck", (player, track, payload) => {
+    client.riffy.on("trackStuck", async (player, track, payload) => {
         const title = track?.info?.title || 'unknown';
         console.warn(`[ LAVALINK ][TRACK STUCK ] guild=${player?.guildId || 'unknown'} track="${title}" payload=${JSON.stringify(payload || {}).slice(0, 1200)}`);
         if (player && !player.destroyed) {
@@ -674,7 +674,7 @@ async function initializePlayer(client) {
                         const lang = await getLang(guildId).catch(() => ({ console: { player: {} } }));
                         const t = lang.console?.player || {};
                         if (!is24_7) {
-                            player.destroy();
+                            await player.destroy();
                             await sendTransientCard(channel, t.queueEnd?.noMoreAutoplay || "⚠️ **No more tracks to autoplay. Disconnecting...**", 5000, 'Autoplay Ended');
                         } else {
                             await sendTransientCard(channel, t.queueEnd?.twentyfoursevenEmpty || "🔄 **24/7 Mode: Bot will stay in voice channel. Queue is empty.**", 5000, 'Queue Empty');
@@ -719,7 +719,7 @@ async function initializePlayer(client) {
             const t = lang.console?.player || {};
 
             try {
-                if (typeof player.destroy === 'function') player.destroy();
+                if (typeof player.destroy === 'function') await player.destroy();
             } catch (destroyError) {
                 console.warn(`[ PLAYER ] Failed to destroy ended player for guild ${guildId}: ${destroyError.message}`);
             }
@@ -990,7 +990,7 @@ async function handleInteraction(client, i, player, channel) {
         case 'skipTrack':
             const guildId = player.guildId;
             clearProgressUpdates(guildId);
-            player.stop();
+            await player.stop();
             await sendEmbed(channel, t.controls?.skip || "⏭️ **Skipping to next song...**");
             break;
         case 'disableLoop':
@@ -1012,9 +1012,9 @@ async function handleInteraction(client, i, player, channel) {
             const is24_7 = settings?.twentyfourseven === true;
             await cleanupTrackMessages(client, player);
             player.queue.clear();
-            player.stop();
+            await player.stop();
             if (!is24_7) {
-                player.destroy();
+                await player.destroy();
             }
             await sendEmbed(
                 channel,
