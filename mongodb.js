@@ -5,6 +5,15 @@ require('dotenv').config();
 let client;
 const runtimeAutoplaySettings = new Map();
 const runtimePrefixUsers = new Set();
+const databaseWarningTimes = new Map();
+
+function warnDatabaseFallback(operation, error) {
+    const now = Date.now();
+    const lastWarning = databaseWarningTimes.get(operation) || 0;
+    if (now - lastWarning < 60000) return;
+    databaseWarningTimes.set(operation, now);
+    console.warn(`[ DATABASE ] ${operation} is using runtime fallback: ${error?.message || error}`);
+}
 
 function withDatabaseTimeout(promise, timeoutMs = 2000) {
     let timer;
@@ -38,6 +47,7 @@ async function getAutoplaySettings(guildId) {
         const stored = await withDatabaseTimeout(autoplayCollection.findOne({ guildId }));
         return { ...(stored || {}), ...runtime };
     } catch (error) {
+        warnDatabaseFallback('Autoplay settings lookup', error);
         return runtime;
     }
 }
@@ -72,6 +82,7 @@ async function hasPrefixAccess(guildId, userId) {
         if (record) runtimePrefixUsers.add(key);
         return Boolean(record);
     } catch (error) {
+        warnDatabaseFallback('No-prefix access lookup', error);
         return false;
     }
 }
