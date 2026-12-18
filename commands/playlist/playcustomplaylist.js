@@ -39,7 +39,9 @@ module.exports = {
             const playlistName = interaction.options.getString('name');
             const userId = interaction.user.id;
 
-            const existingPlayer = client.riffy.players.get(interaction.guildId);
+            const activeRiffy = nodeManager?.riffy || getLavalinkManager()?.riffy || client.riffy;
+            if (activeRiffy && client.riffy !== activeRiffy) client.riffy = activeRiffy;
+            const existingPlayer = activeRiffy?.players?.get(interaction.guildId);
             const voiceCheck = await checkVC(interaction, existingPlayer);
             if (!voiceCheck.allowed) {
                 const reply = await interaction.editReply(voiceCheck.response);
@@ -136,7 +138,7 @@ module.exports = {
             while (attempts < maxAttempts) {
                 await nodeManager.ensureNodeAvailable();
                 try {
-                    player = client.riffy.createConnection({
+                    player = activeRiffy.createConnection({
                         guildId: interaction.guildId,
                         voiceChannel: userVoiceChannel,
                         textChannel: interaction.channelId,
@@ -155,7 +157,10 @@ module.exports = {
                     if (attempts >= maxAttempts) {
                         await nodeManager.refreshRiffy?.();
                         await nodeManager.ensureNodeAvailable();
-                        player = client.riffy.createConnection({
+                        const refreshedRiffy = getLavalinkManager()?.riffy || nodeManager.riffy || client.riffy;
+                        if (!refreshedRiffy || typeof refreshedRiffy.createConnection !== 'function') throw new Error('The active Lavalink player manager is unavailable.');
+                        if (client.riffy !== refreshedRiffy) client.riffy = refreshedRiffy;
+                        player = refreshedRiffy.createConnection({
                             guildId: interaction.guildId,
                             voiceChannel: userVoiceChannel,
                             textChannel: interaction.channelId,
@@ -171,13 +176,13 @@ module.exports = {
                 const query = song.url ? song.url : song.name;
                 let resolve;
                 try {
-                    resolve = await client.riffy.resolve({ query: query, requester: interaction.user.username });
+                    resolve = await (getLavalinkManager()?.riffy || nodeManager.riffy || client.riffy).resolve({ query: query, requester: interaction.user.username });
                 } catch (err) {
                     const msg = err?.message || '';
                     if (msg.includes('fetch failed') || msg.includes('No nodes are available') || (err.cause && err.cause.code === 'ECONNREFUSED')) {
                         await nodeManager.reconnectNodesNow?.(5000).catch(() => {});
                         await nodeManager.ensureNodeAvailable();
-                        resolve = await client.riffy.resolve({ query: query, requester: interaction.user.username });
+                        resolve = await activeRiffy.resolve({ query: query, requester: interaction.user.username });
                     } else {
                         throw err;
                     }
