@@ -569,7 +569,8 @@ async function initializePlayer(client) {
                 trackUri: track.info.uri
             });
 
-            const intervalId = startProgressUpdates(client, guildId, message, player, track);
+            // startProgressUpdates is async; store the actual interval handle, not its Promise.
+            const intervalId = await startProgressUpdates(client, guildId, message, player, track);
             if (intervalId) {
                 progressUpdateIntervals.set(guildId, intervalId);
             }
