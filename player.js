@@ -20,6 +20,7 @@ try {
     getLang = async () => ({ player: {} });
 }
 const guildTrackMessages = new Map();
+const lastPlayerUpdateDebug = new Map();
 const nowPlayingMessages = new Map();
 const progressUpdateIntervals = new Map();
 const guildActiveFilter = new Map();
@@ -590,6 +591,24 @@ async function initializePlayer(client) {
                 flags: MessageFlags.IsComponentsV2
             }).catch(() => {});
         }
+    });
+
+    // Sample Riffy player updates so silent playback can be distinguished from a stalled track.
+    // Riffy emits playerUpdate frequently; throttle logs per guild to avoid flooding the host console.
+    client.riffy.on("playerUpdate", (player, payload) => {
+        const guildId = player?.guildId || 'unknown';
+        const now = Date.now();
+        const lastLoggedAt = lastPlayerUpdateDebug.get(guildId) || 0;
+        if (now - lastLoggedAt < 10000) return;
+        lastPlayerUpdateDebug.set(guildId, now);
+
+        const state = payload?.state || {};
+        const position = Number.isFinite(state.position) ? state.position : player?.position;
+        const connected = typeof state.connected === 'boolean' ? state.connected : player?.connected;
+        const ping = state.ping ?? player?.ping ?? 'unknown';
+        console.log(
+            `[ MUSIC DEBUG ] playerUpdate guild=${guildId} position=${Number.isFinite(position) ? position : 'unknown'}ms connected=${Boolean(connected)} playing=${Boolean(player?.playing)} paused=${Boolean(player?.paused)} ping=${ping} current="${player?.current?.info?.title || 'none'}" queue=${player?.queue?.length ?? 'unknown'} payloadState=${JSON.stringify(state).slice(0, 500)}`
+        );
     });
 
     client.riffy.on("trackEnd", async (player, track, payload) => {
