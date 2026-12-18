@@ -4,6 +4,7 @@ const path = require("path");
 const colors = require('../UI/colors/colors');
 const { getLang, getLangSync } = require('../utils/languageLoader.js');
 const { safeDeferUpdate } = require('../utils/responseHandler');
+const { buildVoiceSessionMismatch } = require('../utils/voiceSessionGuard');
 
 module.exports = async (client, interaction) => {
   try {
@@ -38,6 +39,9 @@ module.exports = async (client, interaction) => {
       }
 
   
+      const voiceMismatch = buildVoiceSessionMismatch(client, interaction);
+      if (voiceMismatch) return interaction.reply(voiceMismatch);
+
       try {
         await command.run(client, interaction);
       } catch (error) {
