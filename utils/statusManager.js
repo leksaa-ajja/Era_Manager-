@@ -48,7 +48,7 @@ class StatusManager {
                 name: activity,
                 type: ActivityType.Listening
             }],
-            status: 'online'
+            status: require('../config').activityStatus || 'idle'
         });
         
         this.currentInterval = setInterval(async () => {
@@ -58,7 +58,7 @@ class StatusManager {
                         name: activity,
                         type: ActivityType.Listening
                     }],
-                    status: 'online'
+                    status: require('../config').activityStatus || 'idle'
                 });
             }
         }, 30000);
@@ -243,7 +243,7 @@ class StatusManager {
         
         await this.client.user.setPresence({
             activities: [defaultActivity],
-            status: 'online'
+            status: require('../config').activityStatus || 'idle'
         });
     }
   
