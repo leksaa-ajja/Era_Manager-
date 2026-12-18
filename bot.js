@@ -76,6 +76,7 @@ initializePlayer(client).catch(error => {
 });
 
 client.on("clientReady", async () => {
+    try {
     const lang = getLangSync();
     const activityType = ActivityType[config.activityType] ?? ActivityType.Watching;
     client.user.setPresence({
@@ -126,6 +127,9 @@ client.on("clientReady", async () => {
         }, 3000);
     } else if (client.riffy) {
     client.riffy.init(client.user.id);
+    }
+    } catch (error) {
+        console.error(`${colors.red}[ SYSTEM ]${colors.reset} clientReady handler failed:`, error);
     }
 });
 client.config = config;
