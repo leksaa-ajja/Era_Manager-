@@ -95,6 +95,7 @@ module.exports = {
             });
 
             collector.on('collect', async (i) => {
+                try {
                 const deferred = await safeDeferUpdate(i);
                 if (!deferred && !i.deferred && !i.replied) return;
 
@@ -108,7 +109,16 @@ module.exports = {
                     components: renderComponents(),
                     flags: MessageFlags.IsComponentsV2
                 }).catch(() => {});
-            });
+
+                } catch (handlerError) {
+                    console.error(`[ PLAYLISTS ] Collector handler failed; guild=${interaction.guildId}; error=${handlerError?.stack || handlerError}`);
+                    if (i.deferred || i.replied) {
+                        await i.followUp({ content: '⚠️ This interaction could not be completed. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
+                    } else {
+                        await i.reply({ content: '⚠️ This interaction could not be completed. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
+                    }
+                }
+                        });
 
             collector.on('end', async () => {
                 await interaction.editReply({
