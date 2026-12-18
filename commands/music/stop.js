@@ -1,4 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
+const { getLavalinkManager } = require('../../lavalink.js');
 const { getAutoplaySettings } = require('../../mongodb.js');
 const { cleanupTrackMessages } = require('../../player.js');
 const { checkVoiceChannel } = require('../../utils/voiceChannelCheck.js');
@@ -9,6 +10,12 @@ const data = new SlashCommandBuilder()
   .setName("stop")
   .setDescription("Stop the current song and destroy the player");
 
+function getActiveRiffy(client) {
+    const activeRiffy = getLavalinkManager()?.riffy || client.riffy;
+    if (activeRiffy && client.riffy !== activeRiffy) client.riffy = activeRiffy;
+    return activeRiffy;
+}
+
 module.exports = {
     data: data,
     run: async (client, interaction) => {
@@ -18,7 +25,7 @@ module.exports = {
             const lang = await getLang(interaction.guildId);
             const t = lang.music.stop;
 
-            const player = client.riffy?.players?.get(interaction.guildId);
+            const player = getActiveRiffy(client)?.players?.get(interaction.guildId);
             if (!player || player.destroyed) {
                 return await sendSuccessResponse(interaction, 'There is no active music player in this server.');
             }
