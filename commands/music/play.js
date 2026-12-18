@@ -145,25 +145,35 @@ module.exports = {
                 }
             }
 
-            // Reuse the active player when the requester is already in its voice
-            // channel. Calling createConnection again for the same guild can reset
-            // the Discord voice session while a track is being queued or played.
-            if (
-                existingPlayer &&
-                !existingPlayer.destroyed &&
-                existingPlayer.voiceChannel === userVoiceChannel
-            ) {
-                player = existingPlayer;
-                player.textChannel = interaction.channelId;
-            } else {
-                await nodeManager.checkAllNodesHealth().catch(() => {});
-                await nodeManager.forceConnectAllNodes().catch(() => {});
-                await new Promise(res => setTimeout(res, 400));
-                let attempts = 0;
-                const maxAttempts = 3;
-                while (attempts < maxAttempts) {
-                    await nodeManager.ensureNodeAvailable();
-                    try {
+            // Restore the pre-regression connection flow: verify/reconnect Lavalink
+            // and let Riffy create/resolve the guild player for every play request.
+            await nodeManager.checkAllNodesHealth().catch(() => {});
+            await nodeManager.forceConnectAllNodes().catch(() => {});
+            await new Promise(res => setTimeout(res, 400));
+            let attempts = 0;
+            const maxAttempts = 3;
+            while (attempts < maxAttempts) {
+                await nodeManager.ensureNodeAvailable();
+                try {
+                    player = client.riffy.createConnection({
+                        guildId: interaction.guildId,
+                        voiceChannel: userVoiceChannel,
+                        textChannel: interaction.channelId,
+                        deaf: true
+                    });
+                    break;
+                } catch (err) {
+                    attempts++;
+                    const msg = err?.message || '';
+                    if (attempts < maxAttempts && (msg.includes('No nodes are available') || msg.includes('fetch failed'))) {
+                        await nodeManager.reconnectNodesNow?.(5000).catch(() => {});
+                        await nodeManager.ensureNodeAvailable();
+                        await new Promise(res => setTimeout(res, 700));
+                        continue;
+                    }
+                    if (attempts >= maxAttempts) {
+                        await nodeManager.refreshRiffy?.();
+                        await nodeManager.ensureNodeAvailable();
                         player = client.riffy.createConnection({
                             guildId: interaction.guildId,
                             voiceChannel: userVoiceChannel,
@@ -171,28 +181,8 @@ module.exports = {
                             deaf: true
                         });
                         break;
-                    } catch (err) {
-                        attempts++;
-                        const msg = err?.message || '';
-                        if (attempts < maxAttempts && (msg.includes('No nodes are available') || msg.includes('fetch failed'))) {
-                            await nodeManager.reconnectNodesNow?.(5000).catch(() => {});
-                            await nodeManager.ensureNodeAvailable();
-                            await new Promise(res => setTimeout(res, 700));
-                            continue;
-                        }
-                        if (attempts >= maxAttempts) {
-                            await nodeManager.refreshRiffy?.();
-                            await nodeManager.ensureNodeAvailable();
-                            player = client.riffy.createConnection({
-                                guildId: interaction.guildId,
-                                voiceChannel: userVoiceChannel,
-                                textChannel: interaction.channelId,
-                                deaf: true
-                            });
-                            break;
-                        }
-                        throw err;
                     }
+                    throw err;
                 }
             }
 
