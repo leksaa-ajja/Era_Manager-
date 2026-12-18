@@ -279,7 +279,11 @@ class LavalinkNodeManager {
 
             // Preserve application-level listeners when a full rebuild is unavoidable.
             if (previousRiffy && typeof previousRiffy.eventNames === 'function') {
+                const managerEvents = new Set(['nodeConnect', 'nodeDisconnect', 'nodeError']);
                 for (const eventName of previousRiffy.eventNames()) {
+                    // initializeRiffy() installs fresh manager listeners. Copy only
+                    // application listeners to avoid duplicate node status handlers.
+                    if (managerEvents.has(eventName)) continue;
                     const handlers = previousRiffy.listeners(eventName);
                     if (handlers.length) listeners.set(eventName, handlers);
                 }
@@ -447,7 +451,10 @@ class LavalinkNodeManager {
         
         }
 
-        if (count === 0) {
+        // Trust live Riffy node state whenever it is available. Falling back to
+        // cached status while a Riffy instance exists can report a dead node as
+        // connected after a rebuild/disconnect and suppress recovery attempts.
+        if (count === 0 && (!this.riffy || !this.riffy.nodes)) {
             for (const status of this.nodeStatus.values()) {
                 if (status.online) count++;
             }
