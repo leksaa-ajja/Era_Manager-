@@ -32,6 +32,17 @@ function formatDuration(ms) {
 module.exports = {
     data: data,
     run: async (client, interaction) => {
+        let player = null;
+        let createdPlayer = false;
+        const cleanupUnusedPlayer = async () => {
+            if (!createdPlayer || !player || player.destroyed || player.current ||
+                player.playing || player.queue?.length > 0) return;
+            try {
+                await Promise.resolve(player.destroy());
+            } catch (cleanupError) {
+                console.warn('[ SEARCH ] Failed to clean up unused player:', cleanupError?.message || cleanupError);
+            }
+        };
         try {
             const lang = await getLang(interaction.guildId);
             const t = lang.music.search;
@@ -77,7 +88,8 @@ module.exports = {
             }
 
             const userVoiceChannel = interaction.member.voice.channelId;
-            
+            createdPlayer = !existingPlayer || existingPlayer.destroyed || existingPlayer.voiceChannel !== userVoiceChannel;
+
             if (existingPlayer && existingPlayer.voiceChannel !== userVoiceChannel) {
                 try {
                     const { cleanupTrackMessages } = require('../../player.js');
@@ -101,7 +113,6 @@ module.exports = {
             await nodeManager.checkAllNodesHealth().catch(() => {});
             await nodeManager.forceConnectAllNodes().catch(() => {});
             await new Promise(res => setTimeout(res, 400));
-            let player;
             let attempts = 0;
             const maxAttempts = 3;
             while (attempts < maxAttempts) {
@@ -153,6 +164,7 @@ module.exports = {
             }
 
             if (!resolve || typeof resolve !== 'object' || !Array.isArray(resolve.tracks)) {
+                await cleanupUnusedPlayer();
                 return sendErrorResponse(
                     interaction,
                     t.noResults.title + '\n\n' +
@@ -163,6 +175,7 @@ module.exports = {
             }
 
             if (resolve.loadType === 'playlist') {
+                await cleanupUnusedPlayer();
                 return sendErrorResponse(
                     interaction,
                     t.playlistNotSupported.title + '\n\n' +
@@ -175,6 +188,7 @@ module.exports = {
             const tracks = resolve.tracks.slice(0, 5);
             
             if (tracks.length === 0) {
+                await cleanupUnusedPlayer();
                 return sendErrorResponse(
                     interaction,
                     t.noResults.title + '\n\n' +
@@ -261,12 +275,12 @@ module.exports = {
                 requesters.set(selectedTrack.info.uri, interaction.user.username);
 
                 let connectionAttempts = 0;
-                while (!player.connected && connectionAttempts < 70) {
+                while ((!player.connected || player.connection?.isReady === false) && connectionAttempts < 100 && !player.destroyed) {
                     await new Promise(resolve => setTimeout(resolve, 100));
                     connectionAttempts++;
                 }
 
-                if (!player.connected) {
+                if (!player.connected || player.connection?.isReady === false || player.destroyed) {
                     player.queue.remove(player.queue.length - 1, 1);
                     requesters.delete(selectedTrack.info.uri);
                     await interaction.editReply({
@@ -281,7 +295,7 @@ module.exports = {
                 }
 
                 selectionHandled = true;
-                if (!player.playing && !player.paused && player.queue.length > 0) player.play();
+                if (!player.playing && !player.paused && player.queue.length > 0) await player.play();
 
                 collector.stop('selected');
                 setTimeout(() => {
@@ -308,6 +322,7 @@ module.exports = {
             });
 
         } catch (error) {
+            await cleanupUnusedPlayer();
             const lang = await getLang(interaction.guildId).catch(() => ({ music: { search: { errors: {} } } }));
             const t = lang.music?.search?.errors || {};
             
