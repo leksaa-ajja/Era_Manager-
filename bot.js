@@ -207,6 +207,14 @@ loadCommands();
 client.on("raw", (d) => {
     const { GatewayDispatchEvents } = require("discord.js");
     if (![GatewayDispatchEvents.VoiceStateUpdate, GatewayDispatchEvents.VoiceServerUpdate].includes(d.t)) return;
+
+    // Capture only the bot's own voice-state packet plus credential presence (never secrets).
+    if (d.t === GatewayDispatchEvents.VoiceStateUpdate && d.d?.user_id === client.user?.id) {
+        console.log(`[ VOICE HANDSHAKE ] bot_state guild=${d.d?.guild_id || 'unknown'} channel=${d.d?.channel_id || 'null'} session=${Boolean(d.d?.session_id)} self_deaf=${Boolean(d.d?.self_deaf)} self_mute=${Boolean(d.d?.self_mute)}`);
+    } else if (d.t === GatewayDispatchEvents.VoiceServerUpdate) {
+        console.log(`[ VOICE HANDSHAKE ] server_state guild=${d.d?.guild_id || 'unknown'} endpoint=${Boolean(d.d?.endpoint)} token=${Boolean(d.d?.token)}`);
+    }
+
     if (config.voiceDebug === true) {
         if (d.t === GatewayDispatchEvents.VoiceStateUpdate) {
             const isBot = d.d?.user_id === client.user?.id;
