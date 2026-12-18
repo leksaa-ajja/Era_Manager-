@@ -1,5 +1,6 @@
 const { hasPrefixAccess } = require('../mongodb');
 const { MessageFlags } = require('discord.js');
+const { buildVoiceSessionMismatch } = require('../utils/voiceSessionGuard');
 
 const PREFIX = '?';
 const PLAY_ALIASES = new Set(['p']);
@@ -241,6 +242,8 @@ module.exports = async (client, message) => {
         }
 
         const interaction = createMessageInteraction(client, message, command, tokenize(content).slice(1));
+        const voiceMismatch = buildVoiceSessionMismatch(client, interaction);
+        if (voiceMismatch) return interaction.reply(voiceMismatch);
         await command.run(client, interaction);
     } catch (error) {
         console.error('[ PREFIX ] Command execution error:', error);
