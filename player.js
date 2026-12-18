@@ -1464,14 +1464,14 @@ async function showLyrics(channel, player) {
 
         const start = Math.max(0, currentLineIndex - 3);
         const end = Math.min(totalLines, currentLineIndex + 3);
-        const visibleLines = lines.slice(start, end).join('\\n');
+        const visibleLines = lines.slice(start, end).join('\n');
 
         const lang = await getLang(player.guildId).catch(() => ({ console: { player: {} } }));
         const t = lang.console?.player || {};
         const updatedContainer = new ContainerBuilder()
             .addTextDisplayComponents(
                 (textDisplay) => textDisplay.setContent(
-                    `${(t.lyrics?.liveTitle || '## 🎵 Live Lyrics: {title}').replace('{title}', track.title)}\\n\\n` +
+                    `${(t.lyrics?.liveTitle || '## 🎵 Live Lyrics: {title}').replace('{title}', track.title)}\n\n` +
                     visibleLines
                 )
             );
