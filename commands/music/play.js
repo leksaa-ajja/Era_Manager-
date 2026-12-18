@@ -301,7 +301,12 @@ module.exports = {
             }
 
             if (!player.playing && !player.paused && player.queue.length > 0) {
-                player.play();
+                console.log(`[ PLAY DEBUG ] Starting playback for guild ${interaction.guildId}; queued=${player.queue.length}; connected=${Boolean(player.connected)}`);
+                const playResult = player.play();
+                if (playResult && typeof playResult.then === 'function') {
+                    await playResult;
+                }
+                console.log(`[ PLAY DEBUG ] Playback request dispatched for guild ${interaction.guildId}; playing=${Boolean(player.playing)}; paused=${Boolean(player.paused)}`);
             } else if (player.queue.length === 0) {
                 await cleanupUnstartedPlayer();
                 return sendErrorResponse(
