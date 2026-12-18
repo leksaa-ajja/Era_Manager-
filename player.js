@@ -415,7 +415,7 @@ async function initializePlayer(client) {
     client.riffy.on("trackError", safelyHandleTrackFailure);
     client.riffy.on("trackException", (player, error) => safelyHandleTrackFailure(player, null, { exception: error }));
 
-    client.riffy.on("trackStuck", async (player, track, payload) => {
+    const handleTrackStuck = async (player, track, payload) => {
         const title = track?.info?.title || 'unknown';
         console.warn(`[ LAVALINK ][TRACK STUCK ] guild=${player?.guildId || 'unknown'} track="${title}" payload=${JSON.stringify(payload || {}).slice(0, 1200)}`);
         if (player && !player.destroyed) {
@@ -423,6 +423,14 @@ async function initializePlayer(client) {
                 console.warn(`[ LAVALINK ][TRACK STUCK ] Could not stop stuck track: ${stopError?.message || stopError}`);
             }
         }
+    };
+
+    // Riffy/EventEmitter does not await listener promises; catch the full
+    // stuck-track handler so diagnostic or future async failures stay contained.
+    client.riffy.on("trackStuck", (player, track, payload) => {
+        handleTrackStuck(player, track, payload).catch((error) => {
+            console.error(`[ LAVALINK ][TRACK STUCK HANDLER ] guild=${player?.guildId || "unknown"} error=${error?.stack || error}`);
+        });
     });
 
     const handleTrackStart = async (player, track) => {
