@@ -182,7 +182,10 @@ module.exports = {
                     if (msg.includes('fetch failed') || msg.includes('No nodes are available') || (err.cause && err.cause.code === 'ECONNREFUSED')) {
                         await nodeManager.reconnectNodesNow?.(5000).catch(() => {});
                         await nodeManager.ensureNodeAvailable();
-                        resolve = await activeRiffy.resolve({ query: query, requester: interaction.user.username });
+                        const retryRiffy = getLavalinkManager()?.riffy || nodeManager.riffy || client.riffy;
+                        if (!retryRiffy || typeof retryRiffy.resolve !== 'function') throw new Error('The active Lavalink resolver is unavailable.');
+                        if (client.riffy !== retryRiffy) client.riffy = retryRiffy;
+                        resolve = await retryRiffy.resolve({ query: query, requester: interaction.user.username });
                     } else {
                         throw err;
                     }
