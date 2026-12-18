@@ -50,12 +50,16 @@ async function recreatePlayer(client, guildId) {
     const loop = oldPlayer.loop || 'none';
     const wasPaused = Boolean(oldPlayer.paused);
     const wasPlaying = Boolean(oldPlayer.playing || current);
+    // Verify Lavalink is available BEFORE destroying the working player.
+    // If the node is unavailable, leave the current player untouched.
+    const nodeManager = getLavalinkManager();
+    if (!nodeManager) throw new Error('The Lavalink manager is not initialized. The current player was left untouched.');
+    await nodeManager.ensureNodeAvailable();
+
     const { cleanupTrackMessages } = require('../../player.js');
     await cleanupTrackMessages(client, oldPlayer).catch(() => {});
     oldPlayer.destroy();
     await new Promise(resolve => setTimeout(resolve, 700));
-    const nodeManager = getLavalinkManager();
-    if (nodeManager) await nodeManager.ensureNodeAvailable();
     const newPlayer = client.riffy.createConnection({ guildId, voiceChannel, textChannel, deaf: true });
     if (!await waitForConnection(newPlayer)) {
         try { newPlayer.destroy(); } catch (_) {}
