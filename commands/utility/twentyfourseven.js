@@ -1,58 +1,49 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getEmoji } = require('../../UI/emojis/emoji');
 const { setAutoplaySetting } = require('../../mongodb.js');
-const { getLang } = require('../../utils/languageLoader.js');
-const { handleCommandError, safeDeferReply, buildPaleCard, sanitizeTitle } = require('../../utils/responseHandler.js');
+const { handleCommandError, safeDeferReply, buildPaleCard } = require('../../utils/responseHandler.js');
 
 const data = new SlashCommandBuilder()
-  .setName("247")
-  .setDescription("Toggle 24/7 mode (keep bot in voice channel)")
+  .setName('247')
+  .setDescription('Toggle 24/7 mode (keep bot in voice channel)')
   .addBooleanOption(option =>
-    option.setName("enable")
-      .setDescription("Enable or disable 24/7 mode")
+    option.setName('enable')
+      .setDescription('Enable or disable 24/7 mode')
       .setRequired(true)
   );
 
 module.exports = {
-    data: data,
+    data,
     run: async (client, interaction) => {
         try {
             const deferred = await safeDeferReply(interaction);
             if (!deferred && !interaction.deferred && !interaction.replied) return;
-            const lang = await getLang(interaction.guildId);
 
             const enable = interaction.options.getBoolean('enable');
-            const guildId = interaction.guild.id;
+            const settingResult = await setAutoplaySetting(interaction.guildId, 'twentyfourseven', enable);
+            const successEmoji = getEmoji('success', client) || '✅';
+            const warningEmoji = getEmoji('warning', client) || '⚠️';
 
-            const settingResult = await setAutoplaySetting(guildId, 'twentyfourseven', enable);
-
-            const statusText = enable 
-                ? `${lang.utility.twentyfourseven.enabled.title}\n\n${lang.utility.twentyfourseven.enabled.message}\n\n${lang.utility.twentyfourseven.enabled.note}`
-                : `${lang.utility.twentyfourseven.disabled.title}\n\n${lang.utility.twentyfourseven.disabled.message}\n\n${lang.utility.twentyfourseven.disabled.note}`;
-
-            const statusContainer = buildPaleCard(
-                `${enable ? getEmoji('success') : getEmoji('warning')} ${sanitizeTitle(enable ? lang.utility.twentyfourseven.enabled.title : lang.utility.twentyfourseven.disabled.title, '24/7 Mode')}`,
-                [
-                    enable ? lang.utility.twentyfourseven.enabled.message : lang.utility.twentyfourseven.disabled.message,
-                    (enable ? lang.utility.twentyfourseven.enabled.note : lang.utility.twentyfourseven.disabled.note) + (settingResult.persisted ? '' : '\n\n⚠️ This setting is active only until the bot restarts because the database is unavailable.')
+            const sections = enable
+                ? [
+                    `${successEmoji} 24/7 mode has been activated successfully. The bot will stay connected to the voice channel continuously, allowing instant playback anytime without reconnecting.`
                 ]
-            );
+                : [
+                    `${successEmoji} 24/7 mode has been deactivated successfully. The bot will automatically disconnect from the voice channel during inactive periods to save resources.`
+                ];
 
-            const reply = await interaction.editReply({
-                components: [statusContainer],
+            if (!settingResult.persisted) {
+                sections.push(`${warningEmoji} This setting is active only until the bot restarts because the database is unavailable.`);
+            }
+
+            const card = buildPaleCard(enable ? '247 Mode Enabled' : '247 Mode Deactivated', sections);
+            return await interaction.editReply({
+                components: [card],
                 flags: MessageFlags.IsComponentsV2,
                 fetchReply: true
             });
-            setTimeout(() => reply.delete().catch(() => {}), 3000);
-            return reply;
-
         } catch (error) {
-            return handleCommandError(
-                interaction,
-                error,
-                '247',
-                null
-            );
+            return handleCommandError(interaction, error, '247');
         }
     }
 };
