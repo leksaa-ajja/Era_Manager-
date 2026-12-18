@@ -27,8 +27,10 @@ module.exports = {
 
             const playlistName = interaction.options.getString('playlist');
             const songName = interaction.options.getString('song');
+            const userId = interaction.user.id;
+            const serverId = interaction.guildId;
 
-            const playlist = await playlistCollection.findOne({ name: playlistName });
+            const playlist = await playlistCollection.findOne({ name: playlistName, serverId, userId });
             if (!playlist) {
                 return sendErrorResponse(
                     interaction,
@@ -39,7 +41,19 @@ module.exports = {
                 );
             }
 
-            await playlistCollection.updateOne({ name: playlistName }, { $pull: { songs: { name: songName } } });
+            const update = await playlistCollection.updateOne(
+                { name: playlistName, serverId, userId },
+                { $pull: { songs: { $or: [{ name: songName }, { url: songName }] } } }
+            );
+            if (update.modifiedCount === 0) {
+                return sendErrorResponse(
+                    interaction,
+                    `${lang.playlist.deletesong.notFound.title}\n\n` +
+                    `${lang.playlist.deletesong.notFound.message.replace('{name}', playlistName)}\n` +
+                    `${lang.playlist.deletesong.notFound.note}`,
+                    5000
+                );
+            }
             
             return sendSuccessResponse(
                 interaction,
