@@ -35,7 +35,7 @@ async function setAutoplaySetting(guildId, key, value) {
         ));
         return { persisted: true };
     } catch (error) {
-        console.warn(`[ DATABASE ] ${key} saved in runtime memory only for guild ${guildId}: ${error.message}`);
+        warnDatabaseFallback(`Autoplay setting write (${key})`, error);
         return { persisted: false };
     }
 }
@@ -68,7 +68,7 @@ async function grantPrefixUser(guildId, userId) {
         ));
         return { persisted: true };
     } catch (error) {
-        console.warn(`[ DATABASE ] No-prefix access is runtime-only for ${userId} in ${guildId}: ${error.message}`);
+        warnDatabaseFallback('No-prefix access grant write', error);
         return { persisted: false };
     }
 }
