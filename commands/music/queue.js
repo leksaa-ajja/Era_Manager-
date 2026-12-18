@@ -134,6 +134,7 @@ module.exports = {
                 });
 
                 collector.on('collect', async (i) => {
+                try {
                     if (i.customId.startsWith('queue_prev_') && currentPage > 1) {
                         currentPage--;
                     } else if (i.customId.startsWith('queue_next_') && currentPage < totalPages) {
@@ -161,6 +162,11 @@ module.exports = {
                         console.warn(`[ QUEUE ] Pagination update failed; guild=${interaction.guildId}; user=${i.user?.id || 'unknown'}; error=${error?.message || error}`);
                         collector.stop('update_failed');
                     }
+
+                } catch (handlerError) {
+                    console.error('[ QUEUE ] Pagination collector handler failed:', handlerError);
+                    collector.stop('handler_error');
+                }
                 });
 
                 collector.on('end', async () => {
