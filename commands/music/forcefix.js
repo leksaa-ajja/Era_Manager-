@@ -26,8 +26,14 @@ function makePanel() {
         new ActionRowBuilder().addComponents(change, recreate)
     ];
 }
+function getActiveRiffy(client) {
+    const activeRiffy = getLavalinkManager()?.riffy || client.riffy;
+    if (activeRiffy && client.riffy !== activeRiffy) client.riffy = activeRiffy;
+    return activeRiffy;
+}
+
 function getPlayer(client, guildId) {
-    const player = client.riffy?.players?.get(guildId);
+    const player = getActiveRiffy(client)?.players?.get(guildId);
     return player && !player.destroyed ? player : null;
 }
 async function waitForConnection(player, timeoutMs = 12000) {
@@ -65,7 +71,11 @@ async function recreatePlayer(client, guildId) {
     await cleanupTrackMessages(client, oldPlayer).catch(() => {});
     await Promise.resolve(oldPlayer.destroy());
     await new Promise(resolve => setTimeout(resolve, 700));
-    const newPlayer = client.riffy.createConnection({ guildId, voiceChannel, textChannel, deaf: true });
+    const activeRiffy = getActiveRiffy(client);
+    if (!activeRiffy || typeof activeRiffy.createConnection !== 'function') {
+        throw new Error('The active Lavalink player manager is unavailable. Please retry after the connection recovers.');
+    }
+    const newPlayer = activeRiffy.createConnection({ guildId, voiceChannel, textChannel, deaf: true });
     if (!await waitForConnection(newPlayer)) {
         try { await Promise.resolve(newPlayer.destroy()); } catch (_) {}
         throw new Error('The voice connection did not recover. Please try again in a moment.');
