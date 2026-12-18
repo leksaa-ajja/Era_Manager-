@@ -10,15 +10,24 @@ const data = new SlashCommandBuilder()
   .setDescription("Displays the currently playing song with a progress bar");
 
 function createProgressBar(current, total, length = 20) {
-    const progress = Math.round((current / total) * length);
-    const emptyProgress = length - progress;
+    const safeLength = Number.isFinite(length) ? Math.max(1, Math.floor(length)) : 20;
+    const safeTotal = Number.isFinite(total) && total > 0 ? total : 0;
+    const safeCurrent = Number.isFinite(current) ? Math.max(0, current) : 0;
+    const progress = safeTotal > 0
+        ? Math.min(safeLength, Math.max(0, Math.round((safeCurrent / safeTotal) * safeLength)))
+        : 0;
+    const emptyProgress = safeLength - progress;
+    const formatClock = (seconds) => {
+        const safeSeconds = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+        const hours = Math.floor(safeSeconds / 3600);
+        const minutes = Math.floor((safeSeconds % 3600) / 60);
+        const remainder = safeSeconds % 60;
+        return hours > 0
+            ? `${hours}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
+            : `${minutes}:${String(remainder).padStart(2, '0')}`;
+    };
 
-    const progressText = '▓'.repeat(progress); 
-    const emptyProgressText = '░'.repeat(emptyProgress); 
-    const time = new Date(current * 1000).toISOString().substr(11, 8);
-    const endTime = new Date(total * 1000).toISOString().substr(11, 8);
-
-    return `\`${time}\` ${progressText}${emptyProgressText} \`${endTime}\``;
+    return `\`${formatClock(safeCurrent)}\` ${'▓'.repeat(progress)}${'░'.repeat(emptyProgress)} \`${formatClock(safeTotal)}\``;
 }
 
 module.exports = {
