@@ -43,6 +43,25 @@ class StatusManager {
         await this.setDefaultStatus();
     }
 
+    async onPlayerConnect(guildId, channelId) {
+        // A Riffy connection is requested before Discord confirms the bot's
+        // VOICE_STATE_UPDATE. Wait for that confirmation before setting status.
+        const guild = this.client.guilds.cache.get(guildId);
+        if (!guild || !channelId) return false;
+
+        for (let attempt = 0; attempt < 20; attempt++) {
+            const botChannelId = guild.members.me?.voice?.channelId;
+            if (botChannelId === channelId) {
+                await this.setVoiceChannelStatus(guildId, null, channelId);
+                return true;
+            }
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
+
+        console.warn('[ VOICE STATUS ] Join confirmed by Riffy but Discord voice state did not reach channel=' + channelId + ' within 5 seconds.');
+        return false;
+    }
+
     async setVoiceChannelStatus(guildId, trackTitle = null, channelId = null) {
         try {
             const player = this.client.riffy?.players?.get(guildId);
