@@ -94,7 +94,7 @@ module.exports = {
                 );
             }
 
-            player.seek(seekTime);
+            await player.seek(seekTime);
 
             return await sendSuccessResponse(
                 interaction,
