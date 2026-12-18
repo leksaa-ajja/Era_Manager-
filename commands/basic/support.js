@@ -1,118 +1,79 @@
 const { SlashCommandBuilder, ContainerBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder, MessageFlags } = require('discord.js');
-const { getLang } = require('../../utils/languageLoader');
 const { getEmoji, getButtonEmoji } = require('../../UI/emojis/emoji');
 const { safeDeferReply, stripLeadingIcons } = require('../../utils/responseHandler');
 
 const data = new SlashCommandBuilder()
-  .setName("support")
-  .setDescription("Get support server link and important links");
+    .setName('support')
+    .setDescription('Get the Sonic support server link');
 
-function buildPaleCard(title, sections, actionRows = []) {
-    const container = new ContainerBuilder()
-        .addTextDisplayComponents((textDisplay) => textDisplay.setContent(`## ${title}`));
-
-    for (const section of sections) {
-        container
-            .addSeparatorComponents((separator) => separator)
-            .addTextDisplayComponents((textDisplay) => textDisplay.setContent(section));
-    }
-
-    if (actionRows.length) {
-        container
-            .addSeparatorComponents((separator) => separator)
-            .addActionRowComponents(actionRows);
-    }
-
-    return container;
-}
-
-function createLinkButton(label, url, emojiKey) {
+function createSupportButton(url) {
     const button = new ButtonBuilder()
-        .setLabel(stripLeadingIcons(label))
+        .setLabel('Join Support Server')
         .setStyle(ButtonStyle.Link)
         .setURL(url);
 
-    const emoji = getButtonEmoji(emojiKey);
+    const emoji = getButtonEmoji('support');
     if (emoji) button.setEmoji(emoji);
 
     return button;
 }
 
-function withExternalHint(linkText) {
-    return `${getEmoji('next')} ${linkText}`;
+function buildSupportCard(client, supportServerLink) {
+    const supportEmoji = getEmoji('support');
+    const infoEmoji = getEmoji('info');
+
+    const container = new ContainerBuilder()
+        .addTextDisplayComponents(text =>
+            text.setContent(`## ${supportEmoji} Support Server`)
+        )
+        .addSeparatorComponents(separator => separator)
+        .addTextDisplayComponents(text =>
+            text.setContent(
+                `**Need help with Sonic 💤?**\n\nJoin our official support server for setup help, bug reports, feature requests, and direct assistance from the team.\n\nGet help, report issues, and stay updated with Sonic 💤.`
+            )
+        )
+        .addSeparatorComponents(separator => separator)
+        .addTextDisplayComponents(text =>
+            text.setContent(`${infoEmoji} **Sonic 💤**`)
+        )
+        .addSeparatorComponents(separator => separator)
+        .addActionRowComponents(
+            new ActionRowBuilder().addComponents(createSupportButton(supportServerLink))
+        );
+
+    return container;
 }
 
 module.exports = {
-    data: data,
+    data,
     run: async (client, interaction) => {
         try {
-            const lang = await getLang(interaction.guildId);
-            const t = lang.support;
             const config = require('../../config.js');
-            
+            const supportServerLink = config.SupportServer || 'https://discord.gg/HFxkY3md6R';
+
             const deferred = await safeDeferReply(interaction);
             if (!deferred && !interaction.deferred && !interaction.replied) return;
 
-            const supportServerLink = config.SupportServer || "https://discord.gg/HFxkY3md6R";
-            const buttonRow = new ActionRowBuilder().addComponents(
-                createLinkButton(t.buttons.supportServer, supportServerLink, 'support'),
-            );
-
-            const sections = [
-                [
-                    t.header.title,
-                    t.header.subtitle
-                ].join('\n'),
-                [
-                    t.links.title,
-                    '',
-                    `${getEmoji('support')} ${t.links.supportServer.title}`,
-                    t.links.supportServer.description,
-                    withExternalHint(t.links.supportServer.link.replace('{url}', supportServerLink))
-                ].join('\\n'),
-                [
-                    `${getEmoji('info')} ${t.footer.version.replace(/\{botName\}/gi, client.user.username)}`
-                ].join('\n')
-            ];
-
-            const card = buildPaleCard(`${getEmoji('support')} Support`, sections, [buttonRow]);
-
+            const card = buildSupportCard(client, supportServerLink);
             return interaction.editReply({
                 components: [card],
                 flags: MessageFlags.IsComponentsV2,
             });
+        } catch (error) {
+            console.error('[ SUPPORT ] Failed to build support card:', error);
 
-        } catch (e) {
-            console.error('Error in support command:', e);
-            
-            const lang = await getLang(interaction.guildId).catch(() => ({ support: { errors: {} } }));
-            const t = lang.support?.errors || {};
-            
-            const errorCard = buildPaleCard(
-                `${getEmoji('error')} Error`,
-                [
-                    (t.title || '## ❌ Error') + '\n\n' +
-                    (t.message || 'An error occurred while fetching support information.\nPlease try again later.')
-                ]
-            );
-
+            const fallback = 'Unable to load the support link right now. Please try again later.';
             try {
                 if (interaction.deferred || interaction.replied) {
                     return interaction.editReply({
-                        components: [errorCard],
-                        flags: MessageFlags.IsComponentsV2,
-                    });
-                } else {
-                    return interaction.reply({
-                        components: [errorCard],
-                        flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
+                        content: fallback,
+                        components: [],
+                        flags: MessageFlags.Ephemeral,
                     });
                 }
-            } catch (replyError) {
-                return interaction.followUp({
-                    content: t.fallback || "❌ An error occurred while fetching support information.",
-                    flags: MessageFlags.Ephemeral,
-                }).catch(() => {});
+                return interaction.reply({ content: fallback, flags: MessageFlags.Ephemeral });
+            } catch {
+                return;
             }
         }
     },
