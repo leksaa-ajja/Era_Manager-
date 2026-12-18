@@ -180,7 +180,7 @@ async function sendErrorResponse(interaction, message, deleteAfter = 5000) {
     return reply;
 }
 
-async function sendSuccessResponse(interaction, message, color = null, deleteAfter = 3000) {
+async function sendSuccessResponse(interaction, message, color = null, deleteAfter = 0) {
     const successContainer = cardFromMessage(message, 'Success');
 
     let reply;
