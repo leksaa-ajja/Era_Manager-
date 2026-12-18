@@ -1,6 +1,6 @@
 {
-  "name": "rina-music",
-  "description": "🎵 Advanced Lavalink Discord Music Bot with rich UI, playlist system, multi-language support, and beautiful song cards",
+  "name": "sonic-music-bot",
+  "description": "! ꜱᴏɴɪᴄ 💤 — Discord music bot with Lavalink playback, interactive controls, playlists, and multi-language support",
   "main": "index.js",
   "dependencies": {
     "@napi-rs/canvas": "^0.1.83",
@@ -19,13 +19,14 @@
     "start": "node index.js",
     "dev": "node index.js"
   },
-  "author": "Rina Music Contributors",
+  "author": "Sonic Contributors",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-username/rina-music.git"
+    "url": "https://github.com/leksaa-ajja/Era_Manager-.git"
   },
   "keywords": [
+    "sonic",
     "discord-music-bot",
     "lavalink",
     "discord-js",
