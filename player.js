@@ -118,7 +118,7 @@ function createVolumeModal(currentVolume = 100) {
 
     const input = new TextInputBuilder()
         .setCustomId('volume')
-        .setLabel('Volume (1-200)')
+        .setLabel('Volume (0-200)')
         .setStyle(TextInputStyle.Short)
         .setPlaceholder(String(Math.min(200, Math.max(1, currentVolume || 100))))
         .setRequired(true)
@@ -1218,8 +1218,8 @@ async function handlePlayerModalSubmit(client, modal, player, channel) {
         if (modal.customId === 'player_modal_volume') {
             const raw = modal.fields.getTextInputValue('volume')?.trim();
             const volume = Number.parseInt(raw, 10);
-            if (Number.isNaN(volume) || volume < 1 || volume > 200) {
-                await modal.editReply({ content: '❌ Volume must be a number between 1 and 200.' }).catch(() => {});
+            if (Number.isNaN(volume) || volume < 0 || volume > 200) {
+                await modal.editReply({ content: '❌ Volume must be a number between 0 and 200.' }).catch(() => {});
                 return;
             }
 
@@ -1301,7 +1301,7 @@ async function sendEmbed(channel, message) {
 
 async function adjustVolume(player, channel, amount, t = {}) {
     const currentVolume = Number.isFinite(Number(player.volume)) ? Number(player.volume) : 100;
-    const newVolume = Math.min(200, Math.max(1, currentVolume + amount));
+    const newVolume = Math.min(200, Math.max(0, currentVolume + amount));
     if (newVolume === player.volume) {
         await sendEmbed(channel, amount > 0 ? (t.controls?.volumeMax || '🔊 **Volume is already at maximum!**') : (t.controls?.volumeMin || '🔉 **Volume is already at minimum!**'));
     } else {
