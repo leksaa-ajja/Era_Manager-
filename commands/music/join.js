@@ -17,7 +17,7 @@ module.exports = {
                     `${getEmoji('warning', client) || '⚠️'} Join a voice channel first, then use \`/join\`.`
                 ]);
                 if (interaction.deferred || interaction.replied) return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
-                return interaction.reply({ components: [card], flags: MessageFlags.IsComponentsV2 | (interaction.isChatInputCommand?.() ? MessageFlags.Ephemeral : 0) });
+                return interaction.reply({ components: [card], flags: MessageFlags.IsComponentsV2 | (interaction.token ? MessageFlags.Ephemeral : 0) });
             }
 
             const deferred = await safeDeferReply(interaction);
