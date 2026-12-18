@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getEmoji } = require('../../UI/emojis/emoji');
-const { setAutoplaySetting } = require('../../mongodb.js');
+const { setAutoplaySetting, getAutoplaySettings } = require('../../mongodb.js');
 const { handleCommandError, safeDeferReply, buildPaleCard } = require('../../utils/responseHandler.js');
 
 const data = new SlashCommandBuilder()
@@ -9,7 +9,7 @@ const data = new SlashCommandBuilder()
   .addBooleanOption(option =>
     option.setName('enable')
       .setDescription('Enable or disable 24/7 mode')
-      .setRequired(true)
+      .setRequired(false)
   );
 
 module.exports = {
@@ -19,7 +19,11 @@ module.exports = {
             const deferred = await safeDeferReply(interaction);
             if (!deferred && !interaction.deferred && !interaction.replied) return;
 
-            const enable = interaction.options.getBoolean('enable');
+            const requestedValue = interaction.options.getBoolean('enable');
+            const currentSettings = await getAutoplaySettings(interaction.guildId);
+            const enable = requestedValue === null || requestedValue === undefined
+                ? currentSettings?.twentyfourseven !== true
+                : requestedValue;
             const settingResult = await setAutoplaySetting(interaction.guildId, 'twentyfourseven', enable);
             const successEmoji = getEmoji('success', client) || '✅';
             const warningEmoji = getEmoji('warning', client) || '⚠️';
