@@ -10,7 +10,7 @@ const MUSIC_COMMANDS = new Set([
     'seek', 'shuffle', 'skip', 'stop', 'trackinfo', 'volume', 'voteskip'
 ]);
 
-const EXEMPT_COMMANDS = new Set(['join', 'leave']);
+const EXEMPT_COMMANDS = new Set(['leave']);
 
 function buildVoiceSessionMismatch(client, interaction) {
     if (!interaction?.guildId) return null;
