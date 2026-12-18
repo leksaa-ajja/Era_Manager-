@@ -30,10 +30,20 @@ module.exports = async (client, interaction) => {
       }
 
       const requiredPermissions = command.permissions || "0x0000000000000800";
+      const owners = Array.isArray(config.ownerID) ? config.ownerID.filter(Boolean) : [config.ownerID].filter(Boolean);
+      const isOwner = owners.includes(interaction.user?.id);
+
+      if (command.ownerOnly && !isOwner) {
+        return interaction.reply({
+          content: lang?.events?.interactionCreate?.noPermission || 'You do not have permission to use this command.',
+          flags: MessageFlags.Ephemeral
+        });
+      }
+
       if (!command.ownerOnly && !interaction?.member?.permissions?.has(requiredPermissions)) {
-        return interaction?.reply({ 
-          content: lang?.events?.interactionCreate?.noPermission || 'You do not have permission to use this command.', 
-          flags: MessageFlags.Ephemeral 
+        return interaction?.reply({
+          content: lang?.events?.interactionCreate?.noPermission || 'You do not have permission to use this command.',
+          flags: MessageFlags.Ephemeral
         });
       }
 
