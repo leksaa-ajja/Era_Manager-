@@ -431,6 +431,7 @@ async function initializePlayer(client) {
     });
 
     client.riffy.on("trackStart", async (player, track) => {
+        console.log(`[ MUSIC DEBUG ] trackStart received; guild=${player?.guildId || 'unknown'}; title=${track?.info?.title || 'unknown'}; destroyed=${Boolean(player?.destroyed)}`);
         if (!track || !track.info) {
             const lang = getLangSync();
             console.error(`[ LAVALINK ] ${lang.console?.player?.trackNull?.replace('{guildId}', player.guildId) || `Track is null or missing info for guild ${player.guildId} - ignoring event`}`);
