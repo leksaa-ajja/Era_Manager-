@@ -50,9 +50,10 @@ module.exports = {
 
             // Try to pause with error handling
             try {
-                player.pause(true);
+                await player.pause(true);
             } catch (pauseError) {
-                console.warn(`[ PAUSE ] Error pausing player: ${pauseError.message}`);
+                console.error(`[ PAUSE ] Error pausing player: ${pauseError.message}`);
+                throw pauseError;
             }
 
             return await sendSuccessResponse(
