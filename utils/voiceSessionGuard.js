@@ -10,13 +10,11 @@ const MUSIC_COMMANDS = new Set([
     'seek', 'shuffle', 'skip', 'stop', 'trackinfo', 'volume', 'voteskip'
 ]);
 
-const EXEMPT_COMMANDS = new Set(['leave']);
-
 function buildVoiceSessionMismatch(client, interaction) {
     if (!interaction?.guildId) return null;
 
     const commandName = String(interaction.commandName || '').toLowerCase();
-    if (!MUSIC_COMMANDS.has(commandName) || EXEMPT_COMMANDS.has(commandName)) return null;
+    if (!MUSIC_COMMANDS.has(commandName)) return null;
 
     const guild = interaction.guild;
     const player = client.riffy?.players?.get(interaction.guildId);
