@@ -919,7 +919,6 @@ function setupCollector(client, player, channel, message) {
 
     collector.on('collect', async i => {
         try {
-        try {
             const member = i.member?.voice
                 ? i.member
                 : await channel.guild.members.fetch(i.user.id).catch(() => null);
@@ -1003,11 +1002,6 @@ function setupCollector(client, player, channel, message) {
             } else {
                 await i.reply(payload).catch(() => {});
             }
-        }
-
-        } catch (handlerError) {
-            console.error(`[ LYRICS ] Collector handler failed; guild=${player?.guildId || 'unknown'}; error=${handlerError?.stack || handlerError}`);
-            await i.reply({ content: '⚠️ The lyrics control could not be completed. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
         }
     });
 
@@ -1544,6 +1538,7 @@ async function showLyrics(client, channel, player) {
     const collector = message.createMessageComponentCollector({ time: 300000 });
 
     collector.on('collect', async i => {
+        try {
         const deferred = await safeDeferUpdate(i);
         if (!deferred && !i.deferred && !i.replied) return;
     
@@ -1575,6 +1570,14 @@ async function showLyrics(client, channel, player) {
             });
         } else if (i.customId === "deleteLyrics") {
             await message.delete();
+        }
+        } catch (handlerError) {
+            console.error(`[ LYRICS ] Collector handler failed; guild=${player?.guildId || 'unknown'}; error=${handlerError?.stack || handlerError}`);
+            if (i.deferred || i.replied) {
+                await i.followUp({ content: '⚠️ The lyrics control could not be completed. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
+            } else {
+                await i.reply({ content: '⚠️ The lyrics control could not be completed. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
+            }
         }
     });
 
