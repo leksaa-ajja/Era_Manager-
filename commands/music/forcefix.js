@@ -51,7 +51,10 @@ async function recreatePlayer(client, guildId) {
     const volume = Number.isFinite(oldPlayer.volume) ? oldPlayer.volume : 100;
     const loop = oldPlayer.loop || 'none';
     const wasPaused = Boolean(oldPlayer.paused);
-    const wasPlaying = Boolean(oldPlayer.playing || current);
+    // A stopped player can still retain a current track; do not mistake that
+    // stale current reference for active playback. Paused playback must resume
+    // first and then be paused again after the new connection is ready.
+    const shouldResume = Boolean(oldPlayer.playing || wasPaused);
     // Verify Lavalink is available BEFORE destroying the working player.
     // If the node is unavailable, leave the current player untouched.
     const nodeManager = getLavalinkManager();
@@ -70,8 +73,8 @@ async function recreatePlayer(client, guildId) {
     if (current) newPlayer.queue.add(current);
     for (const track of queued) newPlayer.queue.add(track);
     if (typeof newPlayer.setVolume === 'function') await newPlayer.setVolume(volume);
-    if (typeof newPlayer.setLoop === 'function') newPlayer.setLoop(loop);
-    if (wasPlaying && newPlayer.queue.length > 0) {
+    if (typeof newPlayer.setLoop === 'function') await Promise.resolve(newPlayer.setLoop(loop));
+    if (shouldResume && newPlayer.queue.length > 0) {
         await newPlayer.play();
         if (wasPaused) {
             await new Promise(resolve => setTimeout(resolve, 600));
