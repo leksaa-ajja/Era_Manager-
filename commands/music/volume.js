@@ -5,13 +5,13 @@ const { getLang } = require('../../utils/languageLoader');
 
 const data = new SlashCommandBuilder()
   .setName("volume")
-  .setDescription("Set the volume of the current song")
+  .setDescription("Set the volume of the current song (0-200%)")
   .addIntegerOption(option =>
     option.setName("level")
-      .setDescription("Volume level (0-100)")
+      .setDescription("Volume level (0-200)")
       .setRequired(true)
       .setMinValue(0)
-      .setMaxValue(100)
+      .setMaxValue(200)
   );
 
 module.exports = {
@@ -25,6 +25,14 @@ module.exports = {
 
             const player = client.riffy.players.get(interaction.guildId);
             const volume = interaction.options.getInteger('level');
+
+            if (!player || player.destroyed || !player.current) {
+                return await sendErrorResponse(
+                    interaction,
+                    '## ❌ No Active Player\n\nStart a song with /play before changing the volume.'
+                );
+            }
+
             const check = await checkVoiceChannel(interaction, player);
             
             if (!check.allowed) {
@@ -36,7 +44,7 @@ module.exports = {
                 return reply;
             }
 
-            if (volume < 0 || volume > 100) {
+            if (volume < 0 || volume > 200) {
                 return await sendErrorResponse(
                     interaction,
                     t.invalid.title + '\n\n' +
@@ -45,7 +53,7 @@ module.exports = {
                 );
             }
 
-            player.setVolume(volume);
+            await player.setVolume(volume);
 
             let volumeLevel;
             if (volume === 0) volumeLevel = t.success.muted;
