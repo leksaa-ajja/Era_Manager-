@@ -1699,7 +1699,7 @@ function createProgressBar(current, total, length = 20) {
     const emptyProgressText = '░'.repeat(emptyProgress);
     const currentTime = formatDuration(safeCurrent);
     const totalTime = formatDuration(safeTotal);
-    return `\`${currentTime}\` ${progressText}${emptyProgressText} \`${totalTime}\`;
+    return `\`${currentTime}\` ${progressText}${emptyProgressText} \`${totalTime}\``;
 }
 
 async function startProgressUpdates(client, guildId, message, player, track) {
