@@ -43,7 +43,7 @@ module.exports = {
             await player.stop();
             
             if (!is24_7) {
-                player.destroy();
+                await player.destroy();
             }
 
             return await sendSuccessResponse(
