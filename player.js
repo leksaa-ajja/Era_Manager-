@@ -425,7 +425,7 @@ async function initializePlayer(client) {
         }
     });
 
-    client.riffy.on("trackStart", async (player, track) => {
+    const handleTrackStart = async (player, track) => {
         console.log(`[ MUSIC DEBUG ] trackStart received; guild=${player?.guildId || 'unknown'}; title=${track?.info?.title || 'unknown'}; destroyed=${Boolean(player?.destroyed)}`);
         if (!track || !track.info) {
             const lang = getLangSync();
@@ -601,6 +601,15 @@ async function initializePlayer(client) {
                 flags: MessageFlags.IsComponentsV2
             }).catch(() => {});
         }
+    };
+
+    // EventEmitter does not await async listeners. Keep the full track-start
+    // lifecycle rejection-safe, including operations before the inner
+    // message/card error handler.
+    client.riffy.on("trackStart", (player, track) => {
+        handleTrackStart(player, track).catch((error) => {
+            console.error(`[ PLAYER EVENT ] trackStart handler failed; guild=${player?.guildId || "unknown"}; error=${error?.stack || error}`);
+        });
     });
 
     // Sample Riffy player updates so silent playback can be distinguished from a stalled track.
