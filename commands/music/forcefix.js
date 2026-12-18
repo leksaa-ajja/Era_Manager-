@@ -64,7 +64,7 @@ async function recreatePlayer(client, guildId) {
     await new Promise(resolve => setTimeout(resolve, 700));
     const newPlayer = client.riffy.createConnection({ guildId, voiceChannel, textChannel, deaf: true });
     if (!await waitForConnection(newPlayer)) {
-        try { newPlayer.destroy(); } catch (_) {}
+        try { await Promise.resolve(newPlayer.destroy()); } catch (_) {}
         throw new Error('The voice connection did not recover. Please try again in a moment.');
     }
     if (current) newPlayer.queue.add(current);
