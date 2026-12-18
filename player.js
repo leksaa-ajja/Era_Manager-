@@ -998,7 +998,7 @@ async function handleInteraction(client, i, player, channel) {
             disableLoop(player, channel, t);
             break;
         case 'showLyrics':
-            showLyrics(channel, player);
+            await showLyrics(client, channel, player);
             break;
         case 'clearQueue':
             player.queue.clear();
@@ -1383,7 +1383,7 @@ async function getLyrics(trackName, artistName, duration) {
 
 
 
-async function showLyrics(channel, player) {
+async function showLyrics(client, channel, player) {
             const lang = await getLang(player.guildId).catch(() => ({ console: { player: {} } }));
             const t = lang.console?.player || {};
     
