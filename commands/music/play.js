@@ -84,7 +84,7 @@ module.exports = {
             if (!createdPlayer || !player || player.destroyed || player.playing) return;
             try {
                 player.queue?.clear?.();
-                player.destroy();
+                await player.destroy();
             } catch (cleanupError) {
                 console.warn('[ PLAY ] Failed to clean up an unstarted player:', cleanupError?.message || cleanupError);
             }
@@ -141,15 +141,15 @@ module.exports = {
                     const { cleanupTrackMessages } = require('../../player.js');
                     await cleanupTrackMessages(client, existingPlayer);
                     existingPlayer.queue.clear();
-                    existingPlayer.stop();
+                    await existingPlayer.stop();
                     await new Promise(resolve => setTimeout(resolve, 300));
-                    existingPlayer.destroy();
+                    await existingPlayer.destroy();
                     await new Promise(resolve => setTimeout(resolve, 500));
                 } catch (error) {
                     console.error('Error destroying old player:', error);
                     try {
                         if (!existingPlayer.destroyed) {
-                            existingPlayer.destroy();
+                            await existingPlayer.destroy();
                             await new Promise(resolve => setTimeout(resolve, 500));
                         }
                     } catch (e) {}
