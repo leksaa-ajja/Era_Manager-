@@ -221,9 +221,17 @@ client.on("raw", (d) => {
 
     if (client.riffy !== activeRiffy) client.riffy = activeRiffy;
     try {
-        activeRiffy.updateVoiceState(d);
+        // Riffy 1.0.12 implements updateVoiceState() as an async method.
+        // A synchronous try/catch alone does not catch rejected promises.
+        Promise.resolve(activeRiffy.updateVoiceState(d)).catch((error) => {
+            console.error(
+                `[ VOICE HANDSHAKE ] Failed to forward Discord voice packet to Riffy; event=${d.t}; guild=${d.d?.guild_id || 'unknown'}; error=${error?.stack || error}`
+            );
+        });
     } catch (error) {
-        console.error('[ VOICE HANDSHAKE ] Failed to forward Discord voice packet to Riffy:', error?.message || error);
+        console.error(
+            `[ VOICE HANDSHAKE ] Could not dispatch Discord voice packet to Riffy; event=${d.t}; guild=${d.d?.guild_id || 'unknown'}; error=${error?.stack || error}`
+        );
     }
 });
 
