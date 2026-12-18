@@ -50,11 +50,10 @@ module.exports = {
 
             // Try to resume with error handling
             try {
-                player.pause(false);
+                await player.pause(false);
             } catch (resumeError) {
-                console.warn(`[ RESUME ] Error resuming player: ${resumeError.message}`);
-                // If resume fails, still try to send success message (player might be in transition)
-                // The error will be caught by outer catch if it's critical
+                console.error(`[ RESUME ] Error resuming player: ${resumeError.message}`);
+                throw resumeError;
             }
 
             return await sendSuccessResponse(
