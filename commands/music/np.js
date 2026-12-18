@@ -1,4 +1,5 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { getLavalinkManager } = require('../../lavalink.js');
 const { checkVoiceChannel } = require('../../utils/voiceChannelCheck.js');
 const { checkCurrentTrack } = require('../../utils/playerValidation.js');
 const { handleCommandError, safeDeferReply, buildPaleCard, sanitizeTitle } = require('../../utils/responseHandler.js');
@@ -30,6 +31,12 @@ function createProgressBar(current, total, length = 20) {
     return `\`${formatClock(safeCurrent)}\` ${'▓'.repeat(progress)}${'░'.repeat(emptyProgress)} \`${formatClock(safeTotal)}\``;
 }
 
+function getActiveRiffy(client) {
+    const activeRiffy = getLavalinkManager()?.riffy || client.riffy;
+    if (activeRiffy && client.riffy !== activeRiffy) client.riffy = activeRiffy;
+    return activeRiffy;
+}
+
 module.exports = {
     data: data,
     run: async (client, interaction) => {
@@ -39,7 +46,7 @@ module.exports = {
             const lang = await getLang(interaction.guildId);
             const t = lang.music.np;
 
-            const player = client.riffy.players.get(interaction.guildId);
+            const player = getActiveRiffy(client)?.players?.get(interaction.guildId);
             const check = await checkVoiceChannel(interaction, player);
             
             if (!check.allowed) {
