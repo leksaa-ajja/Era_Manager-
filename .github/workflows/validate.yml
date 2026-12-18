@@ -2,7 +2,7 @@ name: Validate JavaScript
 
 on:
   push:
-    branches: [main]
+    branches: [main, recode/full-audit]
   pull_request:
     branches: [main]
 
@@ -16,13 +16,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Check changed command and entry files
+      - name: Check every JavaScript source file
+        shell: bash
         run: |
-          node --check commands/utility/customize.js
-          node --check commands/utility/addprefixuser.js
-          node --check events/messageCreate.js
-          node --check events/interactionCreate.js
-          node --check mongodb.js
-          node --check player.js
-          node --check bot.js
-          node --check index.js
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --check "$file"
+          done < <(find . -type f -name '*.js' -not -path './node_modules/*' -print0)
