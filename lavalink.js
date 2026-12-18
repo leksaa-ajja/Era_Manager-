@@ -22,6 +22,7 @@ class LavalinkNodeManager {
         this.initialized = false;
         this.connectionPromise = null;
         this.connectionResolve = null;
+        this.refreshPromise = null;
         
         this.initializeNodes();
     }
@@ -169,8 +170,7 @@ class LavalinkNodeManager {
 
   
         try {
-            await this.refreshRiffy();
-            return true;
+            return await this.refreshRiffy();
         } catch (_) {
             return false;
         }
@@ -264,56 +264,61 @@ class LavalinkNodeManager {
     }
 
     async refreshRiffy() {
-        // A healthy Riffy instance should be reused. Replacing it while players
-        // exist can detach voice packet routing and every music event listener.
-        if (this.hasConnectedNodes()) {
-            if (this.client) this.client.riffy = this.riffy;
-            return true;
-        }
+        if (this.refreshPromise) return this.refreshPromise;
 
-        const previousRiffy = this.riffy;
-        const listeners = new Map();
-
-        // Preserve application-level listeners (trackStart, trackEnd, playerUpdate,
-        // panel lifecycle, etc.) when a full Riffy rebuild is unavoidable.
-        if (previousRiffy && typeof previousRiffy.eventNames === 'function') {
-            for (const eventName of previousRiffy.eventNames()) {
-                const handlers = previousRiffy.listeners(eventName);
-                if (handlers.length) listeners.set(eventName, handlers);
-            }
-        }
-
-        try {
-            if (previousRiffy && typeof previousRiffy.destroy === 'function') {
-                await Promise.resolve(previousRiffy.destroy());
+        this.refreshPromise = (async () => {
+            // A healthy Riffy instance should be reused. Replacing it while players
+            // exist can detach voice packet routing and every music event listener.
+            if (this.hasConnectedNodes()) {
+                if (this.client) this.client.riffy = this.riffy;
+                return true;
             }
 
-            this.riffy = null;
-            await this.initializeRiffy();
+            const previousRiffy = this.riffy;
+            const listeners = new Map();
 
-            for (const [eventName, handlers] of listeners) {
-                for (const handler of handlers) {
-                    this.riffy.on(eventName, handler);
+            // Preserve application-level listeners when a full rebuild is unavoidable.
+            if (previousRiffy && typeof previousRiffy.eventNames === 'function') {
+                for (const eventName of previousRiffy.eventNames()) {
+                    const handlers = previousRiffy.listeners(eventName);
+                    if (handlers.length) listeners.set(eventName, handlers);
                 }
             }
 
-            // bot.js routes Discord VOICE_STATE_UPDATE / VOICE_SERVER_UPDATE
-            // packets through client.riffy; keep it in sync with the manager.
-            if (this.client) {
-                this.client.riffy = this.riffy;
-                this.client.lavalinkManager = this;
-                this.client.nodeManager = this;
-            }
+            try {
+                if (previousRiffy && typeof previousRiffy.destroy === 'function') {
+                    await Promise.resolve(previousRiffy.destroy());
+                }
 
-            const lang = getLangSync();
-            console.log(`${colors.cyan}[ LAVALINK ]${colors.reset} ${colors.green}${lang.console?.lavalink?.riffyReinitialized || 'Riffy re-initialized; application listeners restored'}${colors.reset}`);
-            return true;
-        } catch (error) {
-            // Do not leave the bot pointing at a destroyed Riffy instance.
-            if (this.client) this.client.riffy = this.riffy;
-            const lang = getLangSync();
-            console.error(`${colors.cyan}[ LAVALINK ]${colors.reset} ${colors.red}${lang.console?.lavalink?.failedToReinitialize?.replace('{message}', error.message) || `Failed to re-initialize Riffy: ${error.message}`}${colors.reset}`);
-            return false;
+                this.riffy = null;
+                await this.initializeRiffy();
+
+                for (const [eventName, handlers] of listeners) {
+                    for (const handler of handlers) this.riffy.on(eventName, handler);
+                }
+
+                // Discord voice packets must always reach the currently active Riffy.
+                if (this.client) {
+                    this.client.riffy = this.riffy;
+                    this.client.lavalinkManager = this;
+                    this.client.nodeManager = this;
+                }
+
+                const lang = getLangSync();
+                console.log(`${colors.cyan}[ LAVALINK ]${colors.reset} ${colors.green}${lang.console?.lavalink?.riffyReinitialized || 'Riffy re-initialized; application listeners restored'}${colors.reset}`);
+                return true;
+            } catch (error) {
+                if (this.client) this.client.riffy = this.riffy;
+                const lang = getLangSync();
+                console.error(`${colors.cyan}[ LAVALINK ]${colors.reset} ${colors.red}${lang.console?.lavalink?.failedToReinitialize?.replace('{message}', error.message) || `Failed to re-initialize Riffy: ${error.message}`}${colors.reset}`);
+                return false;
+            }
+        })();
+
+        try {
+            return await this.refreshPromise;
+        } finally {
+            this.refreshPromise = null;
         }
     }
 
