@@ -27,6 +27,7 @@ module.exports = {
   metadataTag: process.env.METADATA_TAG !== "false",
   lowMemoryMode: process.env.LOW_MEMORY_MODE === "true",
   errorLog: process.env.ERROR_LOG || "",
+  voiceDebug: process.env.VOICE_DEBUG === "true",
   
   applicationEmojis: {
     enabled: process.env.APP_EMOJIS_ENABLED !== "false",
