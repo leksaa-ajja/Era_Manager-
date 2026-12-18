@@ -402,9 +402,18 @@ async function initializePlayer(client) {
         }
     };
 
+    // EventEmitter does not await async listeners; explicitly catch failures from
+    // the shared handler so a Discord API or malformed payload error cannot become
+    // an unhandled rejection.
+    const safelyHandleTrackFailure = (...args) => {
+        handleTrackFailure(...args).catch((error) => {
+            console.error(`[ LAVALINK ][TRACK ERROR HANDLER ] guild=${args[0]?.guildId || 'unknown'} error=${error?.stack || error}`);
+        });
+    };
+
     // Riffy 1.0.12 emits "trackError"; keep the legacy event listener for older builds.
-    client.riffy.on("trackError", handleTrackFailure);
-    client.riffy.on("trackException", (player, error) => handleTrackFailure(player, null, { exception: error }));
+    client.riffy.on("trackError", safelyHandleTrackFailure);
+    client.riffy.on("trackException", (player, error) => safelyHandleTrackFailure(player, null, { exception: error }));
 
     client.riffy.on("trackStuck", async (player, track, payload) => {
         const title = track?.info?.title || 'unknown';
