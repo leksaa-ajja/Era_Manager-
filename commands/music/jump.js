@@ -65,7 +65,7 @@ module.exports = {
             const track = player.queue[position - 1];
             player.queue.remove(0, position - 1);
             
-            player.stop();
+            await player.stop();
 
             return await sendSuccessResponse(
                 interaction,
