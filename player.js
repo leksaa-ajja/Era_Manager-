@@ -919,6 +919,7 @@ function setupCollector(client, player, channel, message) {
 
     collector.on('collect', async i => {
         try {
+        try {
             const member = i.member?.voice
                 ? i.member
                 : await channel.guild.members.fetch(i.user.id).catch(() => null);
@@ -1002,6 +1003,11 @@ function setupCollector(client, player, channel, message) {
             } else {
                 await i.reply(payload).catch(() => {});
             }
+        }
+
+        } catch (handlerError) {
+            console.error(`[ LYRICS ] Collector handler failed; guild=${player?.guildId || 'unknown'}; error=${handlerError?.stack || handlerError}`);
+            await i.reply({ content: '⚠️ The lyrics control could not be completed. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
         }
     });
 
