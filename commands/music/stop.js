@@ -40,7 +40,7 @@ module.exports = {
 
             player.queue.clear();
             
-            player.stop();
+            await player.stop();
             
             if (!is24_7) {
                 player.destroy();
