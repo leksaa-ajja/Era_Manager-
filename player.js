@@ -364,68 +364,53 @@ async function initializePlayer(client) {
     client.nodeManager = nodeManager;
 
 
-    client.riffy.on("trackException", async (player, error) => {
-        const langSync = getLangSync();
-        const errorMsg = error?.message || 'Unknown error';
-        const isTimeout = errorMsg.includes('timeout') || errorMsg.includes('Read timed out') || errorMsg.includes('SocketTimeoutException');
-        
-      
-        if (isTimeout) {
-            console.warn(`${colors.cyan}[ LAVALINK ]${colors.reset} ${colors.yellow}Track timeout for guild ${player?.guildId || 'unknown'}: ${errorMsg}${colors.reset}`);
-        } else {
-            console.error(`${colors.cyan}[ LAVALINK ]${colors.reset} ${colors.red}${langSync.console?.player?.trackException?.replace('{guildId}', player?.guildId || 'unknown').replace('{message}', errorMsg) || `Track Exception for guild ${player?.guildId || 'unknown'}: ${errorMsg}`}${colors.reset}`);
-        }
-        
+    const handleTrackFailure = async (player, track, payload) => {
+        const trackTitle = track?.info?.title || 'unknown';
+        const exception = payload?.exception || payload?.error || payload;
+        const errorMsg = exception?.message || exception?.cause || payload?.reason || 'Lavalink reported a track error';
+        const isTimeout = /timeout|timed out|sockettimeout/i.test(String(errorMsg));
+
+        console.error(`[ LAVALINK ][TRACK ERROR ] guild=${player?.guildId || 'unknown'} track="${trackTitle}" message="${String(errorMsg)}" payload=${JSON.stringify(payload || {}).slice(0, 1200)}`);
+
         const channel = client.channels.cache.get(player?.textChannel);
         if (channel) {
             const lang = await getLang(player.guildId).catch(() => ({ console: { player: {} } }));
             const t = lang.console?.player || {};
-            
-            // More specific error message for timeouts
             let errorMessage = t.trackError?.message || 'Failed to load the track.';
             if (isTimeout) {
-                errorMessage = t.trackError?.timeoutMessage || 'Connection timeout while loading track. This is usually a network issue on the Lavalink server.';
+                errorMessage = t.trackError?.timeoutMessage || 'Connection timeout while loading the track.';
             }
-            
             const trackErrorCard = cardFromMessage(
-                `${t.trackError?.title || '## ⚠️ Track Error'}\n\n` +
-                `${errorMessage}\n` +
-                `${t.trackError?.skipping || 'Skipping to next song...'}`,
+                `${t.trackError?.title || '## ⚠️ Track Error'}\\n\\n` +
+                `${errorMessage}\\n` +
+                `${t.trackError?.skipping || 'Skipping to the next song...'}`,
                 'Track Error'
             );
-            channel.send({ 
+            channel.send({
                 components: [trackErrorCard],
                 flags: MessageFlags.IsComponentsV2
             }).catch(() => {}).then(msg => {
                 if (msg) setTimeout(() => msg.delete().catch(() => {}), 5000);
             });
         }
+
         if (player && !player.destroyed) {
-            try {
-                player.stop();
-            } catch (stopError) {
-                // Ignore errors when stopping
+            try { player.stop(); } catch (stopError) {
+                console.warn(`[ LAVALINK ][TRACK ERROR ] Could not stop failed track: ${stopError?.message || stopError}`);
             }
         }
-    });
+    };
 
-    client.riffy.on("trackStuck", (player, error) => {
-        const lang = getLangSync();
-        const errorMsg = error?.message || 'Unknown error';
-        
-        // Don't log connection timeout errors as critical (they're handled elsewhere)
-        if (errorMsg.includes('Connect Timeout') || errorMsg.includes('fetch failed') || errorMsg.includes('timeout')) {
-            console.warn(`${colors.cyan}[ LAVALINK ]${colors.reset} ${colors.yellow}Track stuck due to connection timeout for guild ${player?.guildId || 'unknown'} - will retry${colors.reset}`);
-        } else {
-            console.error(`${colors.cyan}[ LAVALINK ]${colors.reset} ${colors.red}${lang.console?.player?.trackStuck?.replace('{guildId}', player?.guildId || 'unknown').replace('{message}', errorMsg) || `Track Stuck for guild ${player?.guildId || 'unknown'}: ${errorMsg}`}${colors.reset}`);
-        }
-        
-        // Only stop if player is valid and not destroyed
+    // Riffy 1.0.12 emits "trackError"; keep the legacy event listener for older builds.
+    client.riffy.on("trackError", handleTrackFailure);
+    client.riffy.on("trackException", handleTrackFailure);
+
+    client.riffy.on("trackStuck", (player, track, payload) => {
+        const title = track?.info?.title || 'unknown';
+        console.warn(`[ LAVALINK ][TRACK STUCK ] guild=${player?.guildId || 'unknown'} track="${title}" payload=${JSON.stringify(payload || {}).slice(0, 1200)}`);
         if (player && !player.destroyed) {
-            try {
-                player.stop();
-            } catch (stopError) {
-                // Ignore errors when stopping stuck track
+            try { player.stop(); } catch (stopError) {
+                console.warn(`[ LAVALINK ][TRACK STUCK ] Could not stop stuck track: ${stopError?.message || stopError}`);
             }
         }
     });
@@ -607,7 +592,8 @@ async function initializePlayer(client) {
         }
     });
 
-    client.riffy.on("trackEnd", async (player) => {
+    client.riffy.on("trackEnd", async (player, track, payload) => {
+        console.log(`[ MUSIC DEBUG ] trackEnd guild=${player?.guildId || 'unknown'} title="${track?.info?.title || 'unknown'}" reason=${payload?.reason || payload?.type || 'unknown'} queue=${player?.queue?.length ?? 'unknown'}`);
         const guildId = player.guildId;
         clearTrackMediaCache(guildId);
         
@@ -629,7 +615,12 @@ async function initializePlayer(client) {
         }
     });
 
+    client.riffy.on("socketClosed", (player, payload) => {
+        console.warn(`[ VOICE DEBUG ] socketClosed guild=${player?.guildId || 'unknown'} payload=${JSON.stringify(payload || {}).slice(0, 1200)}`);
+    });
+
     client.riffy.on("playerDisconnect", async (player) => {
+        console.warn(`[ VOICE DEBUG ] playerDisconnect guild=${player?.guildId || 'unknown'} channel=${player?.voiceChannel || 'unknown'}`);
         const guildId = player.guildId;
         clearTrackMediaCache(guildId);
         
