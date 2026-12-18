@@ -606,8 +606,11 @@ async function initializePlayer(client) {
         const position = Number.isFinite(state.position) ? state.position : player?.position;
         const connected = typeof state.connected === 'boolean' ? state.connected : player?.connected;
         const ping = state.ping ?? player?.ping ?? 'unknown';
+        const voice = player?.connection?.voice || {};
+        const connectionReady = Boolean(player?.connection?.isReady);
+        const nodeConnected = Boolean(player?.node?.connected);
         console.log(
-            `[ MUSIC DEBUG ] playerUpdate guild=${guildId} position=${Number.isFinite(position) ? position : 'unknown'}ms connected=${Boolean(connected)} playing=${Boolean(player?.playing)} paused=${Boolean(player?.paused)} ping=${ping} current="${player?.current?.info?.title || 'none'}" queue=${player?.queue?.length ?? 'unknown'} payloadState=${JSON.stringify(state).slice(0, 500)}`
+            `[ MUSIC DEBUG ] playerUpdate guild=${guildId} position=${Number.isFinite(position) ? position : 'unknown'}ms connected=${Boolean(connected)} playing=${Boolean(player?.playing)} paused=${Boolean(player?.paused)} volume=${player?.volume ?? 'unknown'} connectionReady=${connectionReady} establishing=${Boolean(player?.connection?.establishing)} session=${Boolean(voice.sessionId)} endpoint=${Boolean(voice.endpoint)} token=${Boolean(voice.token)} nodeConnected=${nodeConnected} ping=${ping} current="${player?.current?.info?.title || 'none'}" queue=${player?.queue?.length ?? 'unknown'} payloadState=${JSON.stringify(state).slice(0, 500)}`
         );
     });
 
