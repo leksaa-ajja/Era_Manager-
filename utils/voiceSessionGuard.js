@@ -26,7 +26,7 @@ function buildVoiceSessionMismatch(client, interaction) {
 
     return {
         components: [card],
-        flags: MessageFlags.IsComponentsV2 | (interaction.isChatInputCommand?.() ? MessageFlags.Ephemeral : 0)
+        flags: MessageFlags.IsComponentsV2 | (interaction.token ? MessageFlags.Ephemeral : 0)
     };
 }
 
