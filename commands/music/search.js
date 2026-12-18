@@ -267,7 +267,7 @@ module.exports = {
                 }
 
                 if (!player.connected) {
-                    player.queue.remove?.(selectedTrack);
+                    player.queue.remove(player.queue.length - 1, 1);
                     requesters.delete(selectedTrack.info.uri);
                     await interaction.editReply({
                         components: [buildPaleCard(
