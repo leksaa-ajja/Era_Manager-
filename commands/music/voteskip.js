@@ -82,7 +82,7 @@ module.exports = {
             const currentVotes = voteData.voters.size;
 
             if (currentVotes >= requiredVotes) {
-                player.stop();
+                await player.stop();
                 voteSkipMap.delete(interaction.guildId);
 
                 return await sendSuccessResponse(
