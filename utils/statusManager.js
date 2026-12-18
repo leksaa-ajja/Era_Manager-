@@ -85,23 +85,21 @@ class StatusManager {
     
             const botMember = guild.members.me;
             const permissions = voiceChannel.permissionsFor(botMember);
-            
-            if (!permissions?.has('ManageChannels')) {
+            const setStatusBit = 1n << 48n;
+            const hasSetStatus = Boolean(permissions?.bitfield != null && (permissions.bitfield & setStatusBit) === setStatusBit);
+            const isConnectedHere = botMember?.voice?.channelId === voiceChannel.id;
+            const hasManageChannels = Boolean(permissions?.has('ManageChannels'));
+            if (!hasSetStatus || (!isConnectedHere && !hasManageChannels)) {
+                console.warn('[ VOICE STATUS ] Missing required permissions for channel ' + voiceChannel.id + ': SET_VOICE_CHANNEL_STATUS=' + hasSetStatus + ', MANAGE_CHANNELS=' + hasManageChannels + ', connectedHere=' + isConnectedHere);
                 return;
             }
 
             const { getEmoji } = require('../UI/emojis/emoji.js');
             const musicEmoji = getEmoji('music', this.client) || '🎵';
-            const statusText = trackTitle
-                ? `${musicEmoji} ${trackTitle}`
-                : `${musicEmoji} Use /play to get started music.`;
-        
-            let success = await this.createVoiceStatusAPI(voiceChannel.id, statusText);
-            if (success) return;
-            if (trackTitle) success = await this.createChannelTopic(voiceChannel, trackTitle);
-            if (success) return;
+            const statusText = (trackTitle ? `${musicEmoji} ${trackTitle}` : `${musicEmoji} Use /play to get started music.`).slice(0, 500);
+            await this.createVoiceStatusAPI(voiceChannel.id, statusText);
         } catch (error) {
-            console.error(`❌ Voice channel status creation failed: ${error.message}`);
+            console.error('[ VOICE STATUS ] Update failed for guild=' + guildId + ': code=' + (error.code || 'unknown') + ' status=' + (error.status || 'unknown') + ' message=' + error.message);
         }
     }
 
@@ -134,16 +132,17 @@ class StatusManager {
             if (!voiceChannel) return;
     
             const permissions = voiceChannel.permissionsFor(botMember);
-            if (!permissions?.has('ManageChannels')) {
+            const setStatusBit = 1n << 48n;
+            const hasSetStatus = Boolean(permissions?.bitfield != null && (permissions.bitfield & setStatusBit) === setStatusBit);
+            const isConnectedHere = botMember?.voice?.channelId === voiceChannel.id;
+            const hasManageChannels = Boolean(permissions?.has('ManageChannels'));
+            if (!hasSetStatus || (!isConnectedHere && !hasManageChannels)) {
+                console.warn('[ VOICE STATUS ] Cannot clear channel ' + voiceChannel.id + ': SET_VOICE_CHANNEL_STATUS=' + hasSetStatus + ', MANAGE_CHANNELS=' + hasManageChannels + ', connectedHere=' + isConnectedHere);
                 return;
             }
-        
-            let success = await this.deleteVoiceStatusAPI(voiceChannel.id);
-            if (success) return;
-            success = await this.deleteChannelTopic(voiceChannel);
-            if (success) return;
+            await this.deleteVoiceStatusAPI(voiceChannel.id);
         } catch (error) {
-            console.error(`❌ Voice channel status clearing failed: ${error.message}`);
+            console.error('[ VOICE STATUS ] Clear failed for guild=' + guildId + ': code=' + (error.code || 'unknown') + ' status=' + (error.status || 'unknown') + ' message=' + error.message);
         }
     }
    
@@ -154,7 +153,8 @@ class StatusManager {
             });
             return true;
         } catch (error) {
-            return false;
+            console.error('[ VOICE STATUS API ] PUT failed channel=' + channelId + ': code=' + (error.code || 'unknown') + ' status=' + (error.status || 'unknown') + ' message=' + error.message);
+            throw error;
         }
     }
 
@@ -165,12 +165,8 @@ class StatusManager {
             });
             return true;
         } catch (error) {
-            try {
-                await this.client.rest.delete(`/channels/${channelId}/voice-status`);
-                return true;
-            } catch (deleteError) {
-                return false;
-            }
+            console.error('[ VOICE STATUS API ] Clear failed channel=' + channelId + ': code=' + (error.code || 'unknown') + ' status=' + (error.status || 'unknown') + ' message=' + error.message);
+            throw error;
         }
     }
 
