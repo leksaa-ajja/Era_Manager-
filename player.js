@@ -1836,7 +1836,7 @@ async function startProgressUpdates(client, guildId, message, player, track) {
                 }
             }
         } catch (error) {
-            console.warn(`[ PLAYER ][PROGRESS ] Stopping progress updates for guild ${guildId}, message ${boundMessageId}: ${error?.message || error}`);
+            console.warn('[ PLAYER ][PROGRESS ] Stopping progress updates for guild ' + guildId + ', message ' + boundMessageId + ': ' + (error?.message || error));
             clearInterval(updateInterval);
             if (progressUpdateIntervals.get(guildId) === updateInterval) {
                 progressUpdateIntervals.delete(guildId);
