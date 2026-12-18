@@ -138,7 +138,12 @@ module.exports = {
             while (attempts < maxAttempts) {
                 await nodeManager.ensureNodeAvailable();
                 try {
-                    player = activeRiffy.createConnection({
+                    const currentRiffy = getLavalinkManager()?.riffy || nodeManager.riffy || client.riffy;
+                    if (!currentRiffy || typeof currentRiffy.createConnection !== 'function') {
+                        throw new Error('The active Lavalink player manager is unavailable.');
+                    }
+                    if (client.riffy !== currentRiffy) client.riffy = currentRiffy;
+                    player = currentRiffy.createConnection({
                         guildId: interaction.guildId,
                         voiceChannel: userVoiceChannel,
                         textChannel: interaction.channelId,
