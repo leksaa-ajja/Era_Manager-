@@ -310,7 +310,29 @@ module.exports = {
                     return;
                 }
 
-                if (!player.playing && !player.paused && player.queue.length > 0) await player.play();
+                if (!player.playing && !player.paused && player.queue.length > 0) {
+                    try {
+                        await Promise.resolve(player.play());
+                    } catch (playError) {
+                        // Keep the selected track queued: Riffy may have already
+                        // promoted it to current before rejecting the play call.
+                        // Removing the tail here could delete a different request.
+                        console.error('[ SEARCH ] Failed to start selected track:', {
+                            guildId: interaction.guildId,
+                            track: selectedTrack.info?.title || selectedTrack.info?.uri || 'unknown',
+                            error: playError?.message || playError
+                        });
+                        await interaction.editReply({
+                            components: [buildPaleCard(
+                                '⚠️ Playback Could Not Start',
+                                ['The track was added, but playback could not be started. Please use play or forcefix to retry.']
+                            )],
+                            flags: MessageFlags.IsComponentsV2
+                        }).catch(() => {});
+                        collector.stop('play_failed');
+                        return;
+                    }
+                }
 
                 collector.stop('selected');
                 setTimeout(() => {
