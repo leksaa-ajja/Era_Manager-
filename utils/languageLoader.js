@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 
 const languageCache = new Map();
+let missingLanguageCollectionWarningLogged = false;
 
 function getGlobalDefaultLanguage() {
     return config.language || 'en';
@@ -48,7 +49,10 @@ async function getGuildLanguage(guildId) {
     try {
         const languageCollection = getLanguageCollection();
         if (!languageCollection) {
-            console.log(`[ LANGUAGE ] No language collection, using global default: ${globalDefault}`);
+            if (!missingLanguageCollectionWarningLogged) {
+                console.warn(`[ LANGUAGE ] MongoDB language collection unavailable; using global default: ${globalDefault}. Further notices suppressed.`);
+                missingLanguageCollectionWarningLogged = true;
+            }
             return globalDefault;
         }
 
