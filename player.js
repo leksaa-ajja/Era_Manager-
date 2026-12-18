@@ -616,25 +616,29 @@ async function initializePlayer(client) {
     });
 
     client.riffy.on("trackEnd", async (player, track, payload) => {
-        console.log(`[ MUSIC DEBUG ] trackEnd guild=${player?.guildId || 'unknown'} title="${track?.info?.title || 'unknown'}" reason=${payload?.reason || payload?.type || 'unknown'} queue=${player?.queue?.length ?? 'unknown'}`);
-        const guildId = player.guildId;
-        clearTrackMediaCache(guildId);
-        
-        if (client.statusManager) {
-            await client.statusManager.onTrackEnd(guildId).catch(() => {});
-        }
-        
-        clearProgressUpdates(guildId);
-        const channel = client.channels.cache.get(player.textChannel);
-        if (channel) {
-            const settings = await getAutoplaySettings(guildId).catch(() => ({}));
-            const hasNextTrack = player.queue.length > 0 || player.loop === "queue" || player.loop === "track" || settings?.autoplay;
-            
-            if (!hasNextTrack) {
-                await cleanupTrackMessages(client, player);
-            } else {
-                clearTrackMediaCache(guildId);
+        const guildId = player?.guildId || 'unknown';
+        try {
+            console.log(`[ MUSIC DEBUG ] trackEnd guild=${guildId} title="${track?.info?.title || 'unknown'}" reason=${payload?.reason || payload?.type || 'unknown'} queue=${player?.queue?.length ?? 'unknown'}`);
+            clearTrackMediaCache(guildId);
+
+            if (client.statusManager) {
+                await client.statusManager.onTrackEnd(guildId).catch(() => {});
             }
+
+            clearProgressUpdates(guildId);
+            const channel = client.channels.cache.get(player?.textChannel);
+            if (channel) {
+                const settings = await getAutoplaySettings(guildId).catch(() => ({}));
+                const hasNextTrack = (player?.queue?.length || 0) > 0 || player?.loop === "queue" || player?.loop === "track" || settings?.autoplay;
+
+                if (!hasNextTrack) {
+                    await cleanupTrackMessages(client, player);
+                } else {
+                    clearTrackMediaCache(guildId);
+                }
+            }
+        } catch (error) {
+            console.error(`[ PLAYER EVENT ] trackEnd handler failed; guild=${guildId}; error=${error?.stack || error}`);
         }
     });
 
@@ -643,16 +647,20 @@ async function initializePlayer(client) {
     });
 
     client.riffy.on("playerDisconnect", async (player) => {
-        console.warn(`[ VOICE DEBUG ] playerDisconnect guild=${player?.guildId || 'unknown'} channel=${player?.voiceChannel || 'unknown'}`);
-        const guildId = player.guildId;
-        clearTrackMediaCache(guildId);
-        
-        if (client.statusManager) {
-            await client.statusManager.onPlayerDisconnect(guildId).catch(() => {});
+        const guildId = player?.guildId || 'unknown';
+        try {
+            console.warn(`[ VOICE DEBUG ] playerDisconnect guild=${guildId} channel=${player?.voiceChannel || 'unknown'}`);
+            clearTrackMediaCache(guildId);
+
+            if (client.statusManager) {
+                await client.statusManager.onPlayerDisconnect(guildId).catch(() => {});
+            }
+
+            clearProgressUpdates(guildId);
+            await cleanupTrackMessages(client, player);
+        } catch (error) {
+            console.error(`[ PLAYER EVENT ] playerDisconnect handler failed; guild=${guildId}; error=${error?.stack || error}`);
         }
-        
-        clearProgressUpdates(guildId);
-        await cleanupTrackMessages(client, player);
     });
 
     client.riffy.on("queueEnd", async (player) => {
