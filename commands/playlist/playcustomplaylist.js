@@ -9,9 +9,11 @@ const { getLang } = require('../../utils/languageLoader.js');
 async function waitForPlayerConnection(player, timeoutMs = 7000) {
     const startedAt = Date.now();
     while (Date.now() - startedAt < timeoutMs) {
-        if (player?.connected) {
+        const voiceReady = player?.connection?.isReady;
+        if (player?.connected && voiceReady !== false && !player.destroyed) {
             return true;
         }
+        if (!player || player.destroyed) return false;
         await new Promise((resolve) => setTimeout(resolve, 150));
     }
     return false;
@@ -108,17 +110,17 @@ module.exports = {
                     const { cleanupTrackMessages } = require('../../player.js');
                     await cleanupTrackMessages(client, existingPlayer);
                     existingPlayer.queue.clear();
-                    existingPlayer.stop();
+                    await Promise.resolve(existingPlayer.stop());
                     // Small delay before destroy to let any pending events finish
                     await new Promise(resolve => setTimeout(resolve, 300));
-                    existingPlayer.destroy();
+                    await Promise.resolve(existingPlayer.destroy());
                     // Wait after destroy to let Riffy clean up completely
                     await new Promise(resolve => setTimeout(resolve, 500));
                 } catch (error) {
                     console.error('Error destroying old player:', error);
                     try {
                         if (!existingPlayer.destroyed) {
-                            existingPlayer.destroy();
+                            await Promise.resolve(existingPlayer.destroy());
                             await new Promise(resolve => setTimeout(resolve, 500));
                         }
                     } catch (e) {}
@@ -185,8 +187,9 @@ module.exports = {
                 }
 
                 const { loadType, tracks } = resolve;
-                if (loadType === 'track' || loadType === 'search') {
+                if ((loadType === 'track' || loadType === 'search') && Array.isArray(tracks) && tracks.length > 0) {
                     const track = tracks.shift();
+                    if (!track?.info) continue;
                     track.info.requester = interaction.user.username;
                     player.queue.add(track);
                 } else {
