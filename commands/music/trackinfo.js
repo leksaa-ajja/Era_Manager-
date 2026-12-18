@@ -58,7 +58,9 @@ module.exports = {
             const track = player.current.info;
             const position = player.position;
             const duration = track.length;
-            const progress = Math.round((position / duration) * 100);
+            const progress = Number.isFinite(duration) && duration > 0 && Number.isFinite(position)
+                ? Math.min(100, Math.max(0, Math.round((position / duration) * 100)))
+                : 0;
 
             const loopText = player.loop === 'none' ? 'Off' : player.loop === 'track' ? 'Track' : 'Queue';
             const statusText = player.paused ? '⏸️ Paused' : '▶️ Playing';
