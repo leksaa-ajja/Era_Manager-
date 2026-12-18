@@ -995,7 +995,7 @@ async function handleInteraction(client, i, player, channel) {
             await sendEmbed(channel, t.controls?.skip || "⏭️ **Skipping to next song...**");
             break;
         case 'disableLoop':
-            disableLoop(player, channel, t);
+            await disableLoop(player, channel, t);
             break;
         case 'showLyrics':
             await showLyrics(client, channel, player);
