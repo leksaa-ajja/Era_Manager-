@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getEmoji } = require('../../UI/emojis/emoji');
-const { setAutoplaySetting } = require('../../mongodb.js');
+const { setAutoplaySetting, getAutoplaySettings } = require('../../mongodb.js');
 const { handleCommandError, safeDeferReply, buildPaleCard } = require('../../utils/responseHandler.js');
 
 const data = new SlashCommandBuilder()
@@ -8,8 +8,8 @@ const data = new SlashCommandBuilder()
   .setDescription('Toggle autoplay for the server')
   .addBooleanOption(option =>
     option.setName('enable')
-      .setDescription('Toggle autoplay on / off')
-      .setRequired(true)
+      .setDescription('Enable or disable autoplay; omit to toggle')
+      .setRequired(false)
   );
 
 module.exports = {
@@ -19,7 +19,13 @@ module.exports = {
             const deferred = await safeDeferReply(interaction);
             if (!deferred && !interaction.deferred && !interaction.replied) return;
 
-            const enable = interaction.options.getBoolean('enable');
+            // Match /247: no argument toggles the saved state; explicit true/false is respected.
+            const requestedValue = interaction.options.getBoolean('enable');
+            const currentSettings = await getAutoplaySettings(interaction.guildId);
+            const enable = requestedValue === null || requestedValue === undefined
+                ? currentSettings?.autoplay !== true
+                : requestedValue;
+
             const settingResult = await setAutoplaySetting(interaction.guildId, 'autoplay', enable);
             const successEmoji = getEmoji('success', client) || '✅';
             const warningEmoji = getEmoji('warning', client) || '⚠️';
