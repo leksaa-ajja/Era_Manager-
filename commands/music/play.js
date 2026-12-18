@@ -67,6 +67,17 @@ async function getSpotifyPlaylistTracks(playlistId) {
 module.exports = {
     data: data,
     run: async (client, interaction) => {
+        let player = null;
+        let createdPlayer = false;
+        const cleanupUnstartedPlayer = async () => {
+            if (!createdPlayer || !player || player.destroyed || player.playing) return;
+            try {
+                player.queue?.clear?.();
+                player.destroy();
+            } catch (cleanupError) {
+                console.warn('[ PLAY ] Failed to clean up an unstarted player:', cleanupError?.message || cleanupError);
+            }
+        };
         try {
             const lang = await getLang(interaction.guildId);
             const t = lang.music.play;
@@ -112,6 +123,7 @@ module.exports = {
             }
 
             const userVoiceChannel = interaction.member.voice.channelId;
+            createdPlayer = !existingPlayer || existingPlayer.voiceChannel !== userVoiceChannel;
             
             if (existingPlayer && existingPlayer.voiceChannel !== userVoiceChannel) {
                 try {
@@ -136,7 +148,6 @@ module.exports = {
             await nodeManager.checkAllNodesHealth().catch(() => {});
             await nodeManager.forceConnectAllNodes().catch(() => {});
             await new Promise(res => setTimeout(res, 400));
-            let player;
             let attempts = 0;
             const maxAttempts = 3;
             while (attempts < maxAttempts) {
@@ -190,6 +201,7 @@ module.exports = {
                     }
                 } catch (err) {
                     console.error('Error fetching Spotify data:', err);
+                    await cleanupUnstartedPlayer();
                     return sendErrorResponse(
                         interaction,
                         t.spotifyError.title + '\n\n' +
@@ -214,6 +226,7 @@ module.exports = {
                 }
 
                 if (!resolve || typeof resolve !== 'object' || !Array.isArray(resolve.tracks)) {
+                    await cleanupUnstartedPlayer();
                     return sendErrorResponse(
                         interaction,
                         t.invalidResponse.title + '\n\n' +
@@ -236,6 +249,7 @@ module.exports = {
                     player.queue.add(track);
                     requesters.set(track.info.uri, interaction.user.username);
                 } else {
+                    await cleanupUnstartedPlayer();
                     return sendErrorResponse(
                         interaction,
                         t.noResults.title + '\n\n' +
@@ -270,12 +284,14 @@ module.exports = {
 
             const connected = await waitForPlayerConnection(player);
             if (!connected) {
+                await cleanupUnstartedPlayer();
                 throw new Error('Voice connection was not established. The bot did not join the voice channel.');
             }
 
             if (!player.playing && !player.paused && player.queue.length > 0) {
                 player.play();
             } else if (player.queue.length === 0) {
+                await cleanupUnstartedPlayer();
                 return sendErrorResponse(
                     interaction,
                     t.noResults.title + '\n\n' +
@@ -313,6 +329,9 @@ module.exports = {
             }, 3000);
 
         } catch (error) {
+            if (typeof cleanupUnstartedPlayer === 'function') {
+                await cleanupUnstartedPlayer();
+            }
             const lang = await getLang(interaction.guildId).catch(() => ({ music: { play: { errors: {} } } }));
             const t = lang.music?.play?.errors || {};
             
