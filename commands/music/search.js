@@ -254,25 +254,35 @@ module.exports = {
             let selectionHandled = false;
 
             collector.on('collect', async (i) => {
+                // Lock synchronously, before acknowledging the interaction.
+                // safeDeferUpdate() is async, so placing the lock after it still
+                // allows two rapid component clicks to pass the guard.
+                if (selectionHandled) {
+                    await safeDeferUpdate(i);
+                    return;
+                }
+
+                const isCancel = i.customId.startsWith('search_cancel_');
+                const trackIndex = isCancel ? -1 : parseInt(i.customId.split('_')[2]);
+                if (!isCancel && (isNaN(trackIndex) || trackIndex < 0 || trackIndex >= tracks.length)) {
+                    await safeDeferUpdate(i);
+                    return;
+                }
+
+                selectionHandled = true;
                 const deferredUpdate = await safeDeferUpdate(i);
-                if (!deferredUpdate && !i.deferred && !i.replied) return;
-                if (i.customId.startsWith('search_cancel_')) {
+                if (!deferredUpdate && !i.deferred && !i.replied) {
+                    selectionHandled = false;
+                    return;
+                }
+
+                if (isCancel) {
                     collector.stop('cancelled');
                     setTimeout(() => {
                         message.delete().catch(() => {});
                     }, 1000);
                     return;
                 }
-
-                const trackIndex = parseInt(i.customId.split('_')[2]);
-                if (isNaN(trackIndex) || trackIndex < 0 || trackIndex >= tracks.length) {
-                    return;
-                }
-
-                // Lock selection before the first await so rapid/double clicks
-                // cannot enqueue the same result more than once.
-                if (selectionHandled) return;
-                selectionHandled = true;
 
                 const selectedTrack = tracks[trackIndex];
                 selectedTrack.info.requester = interaction.user.username;
