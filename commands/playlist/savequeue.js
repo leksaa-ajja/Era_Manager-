@@ -34,11 +34,12 @@ module.exports = {
                 );
             }
 
-            const guildId = interaction.guildId;
+            const serverId = interaction.guildId;
+            const serverName = interaction.guild.name;
             const userId = interaction.user.id;
 
             const existingPlaylist = await playlistCollection.findOne({
-                guildId,
+                serverId,
                 userId,
                 name: playlistName
             });
@@ -55,18 +56,19 @@ module.exports = {
 
             const songs = [];
             if (player.current) {
-                songs.push(player.current.info.uri);
+                songs.push({ url: player.current.info.uri });
             }
             player.queue.forEach(track => {
-                songs.push(track.info.uri);
+                songs.push({ url: track.info.uri });
             });
 
             await playlistCollection.insertOne({
-                guildId,
+                serverId,
+                serverName,
                 userId,
                 name: playlistName,
-                songs: songs,
-                visibility: 'private',
+                songs,
+                isPrivate: true,
                 createdAt: new Date()
             });
 
