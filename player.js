@@ -1157,11 +1157,11 @@ async function handleInteraction(client, i, player, channel) {
             break;
         }
         case 'volumeUp':
-            adjustVolume(player, channel, 10, t);
+            await adjustVolume(player, channel, 10, t);
             await refreshNowPlayingPanel(client, player.guildId);
             break;
         case 'volumeDown':
-            adjustVolume(player, channel, -10, t);
+            await adjustVolume(player, channel, -10, t);
             await refreshNowPlayingPanel(client, player.guildId);
             break;
     }
@@ -1207,7 +1207,7 @@ async function handlePlayerModalSubmit(client, modal, player, channel) {
             }
 
             if (!player.playing && !player.paused && !player.current && player.queue.length > 0) {
-                player.play();
+                await player.play();
             }
 
             await refreshNowPlayingPanel(client, player.guildId);
@@ -1223,7 +1223,7 @@ async function handlePlayerModalSubmit(client, modal, player, channel) {
                 return;
             }
 
-            player.setVolume(volume);
+            await player.setVolume(volume);
             await refreshNowPlayingPanel(client, player.guildId);
             await modal.editReply({ content: `🔊 Volume set to ${volume}%.` }).catch(() => {});
             return;
@@ -1300,11 +1300,12 @@ async function sendEmbed(channel, message) {
 }
 
 async function adjustVolume(player, channel, amount, t = {}) {
-    const newVolume = Math.min(200, Math.max(10, player.volume + amount));
+    const currentVolume = Number.isFinite(Number(player.volume)) ? Number(player.volume) : 100;
+    const newVolume = Math.min(200, Math.max(1, currentVolume + amount));
     if (newVolume === player.volume) {
         await sendEmbed(channel, amount > 0 ? (t.controls?.volumeMax || '🔊 **Volume is already at maximum!**') : (t.controls?.volumeMin || '🔉 **Volume is already at minimum!**'));
     } else {
-        player.setVolume(newVolume);
+        await player.setVolume(newVolume);
         await sendEmbed(channel, (t.controls?.volumeChanged || '🔊 **Volume changed to {volume}%!**').replace('{volume}', newVolume));
     }
 }
