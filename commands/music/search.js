@@ -298,12 +298,16 @@ module.exports = {
                 if (!player.connected || player.connection?.isReady === false || player.destroyed) {
                     // Other play commands can enqueue while this collector waits.
                     // Remove this exact object, never blindly remove the queue tail.
-                    const selectedQueueIndex = player.queue.indexOf(selectedTrack);
+                    const queue = player?.queue;
+                    const selectedQueueIndex = typeof queue?.indexOf === 'function'
+                        ? queue.indexOf(selectedTrack)
+                        : -1;
                     if (selectedQueueIndex !== -1) {
-                        player.queue.remove(selectedQueueIndex, 1);
+                        queue.remove(selectedQueueIndex);
                     }
-                    const sameUriStillQueued = player.queue.some(track => track?.info?.uri === selectedTrack.info.uri);
-                    const sameUriIsCurrent = player.current?.info?.uri === selectedTrack.info.uri;
+                    const sameUriStillQueued = Array.isArray(queue) &&
+                        queue.some(track => track?.info?.uri === selectedTrack.info.uri);
+                    const sameUriIsCurrent = player?.current?.info?.uri === selectedTrack.info.uri;
                     if (!sameUriStillQueued && !sameUriIsCurrent) {
                         requesters.delete(selectedTrack.info.uri);
                     }
