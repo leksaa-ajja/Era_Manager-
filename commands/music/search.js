@@ -95,15 +95,15 @@ module.exports = {
                     const { cleanupTrackMessages } = require('../../player.js');
                     await cleanupTrackMessages(client, existingPlayer);
                     existingPlayer.queue.clear();
-                    existingPlayer.stop();
+                    await existingPlayer.stop();
                     await new Promise(resolve => setTimeout(resolve, 300));
-                    existingPlayer.destroy();
+                    await existingPlayer.destroy();
                     await new Promise(resolve => setTimeout(resolve, 500));
                 } catch (error) {
                     console.error('Error destroying old player:', error);
                     try {
                         if (!existingPlayer.destroyed) {
-                            existingPlayer.destroy();
+                            await existingPlayer.destroy();
                             await new Promise(resolve => setTimeout(resolve, 500));
                         }
                     } catch (e) {}
@@ -307,7 +307,7 @@ module.exports = {
                 if (!selectionHandled && player && !player.destroyed &&
                     player.queue.length === 0 && !player.playing && !player.paused) {
                     try {
-                        player.destroy();
+                        await player.destroy();
                     } catch (cleanupError) {
                         console.warn('[ SEARCH ] Failed to clean up unused voice player:', cleanupError.message);
                     }
