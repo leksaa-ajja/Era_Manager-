@@ -46,7 +46,7 @@ async function getSpotifyPlaylistTracks(playlistId) {
         let tracks = [];
         let offset = 0;
         let limit = 100;
-        let total = 0;
+        let total = Infinity;
 
         while (offset < total) {
             const response = await spotifyApi.getPlaylistTracks(playlistId, { limit, offset });
