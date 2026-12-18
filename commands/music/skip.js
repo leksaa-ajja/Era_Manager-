@@ -28,7 +28,7 @@ module.exports = {
                 return reply;
             }
 
-            player.stop();
+            await player.stop();
 
             return await sendSuccessResponse(
                 interaction,
