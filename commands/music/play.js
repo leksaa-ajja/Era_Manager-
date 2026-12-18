@@ -18,6 +18,12 @@ const data = new SlashCommandBuilder()
       .setRequired(true)
   );
 
+function getActiveRiffy(client) {
+    const activeRiffy = getLavalinkManager()?.riffy || client.riffy;
+    if (activeRiffy && client.riffy !== activeRiffy) client.riffy = activeRiffy;
+    return activeRiffy;
+}
+
 const spotifyApi = new SpotifyWebApi({
     clientId: config.spotifyClientId, 
     clientSecret: config.spotifyClientSecret,
@@ -166,7 +172,11 @@ module.exports = {
             while (attempts < maxAttempts) {
                 await nodeManager.ensureNodeAvailable();
                 try {
-                    player = client.riffy.createConnection({
+                    const activeRiffy = getActiveRiffy(client);
+                    if (!activeRiffy || typeof activeRiffy.createConnection !== 'function') {
+                        throw new Error('The active Lavalink player manager is unavailable.');
+                    }
+                    player = activeRiffy.createConnection({
                         guildId: interaction.guildId,
                         voiceChannel: userVoiceChannel,
                         textChannel: interaction.channelId,
@@ -185,7 +195,11 @@ module.exports = {
                     if (attempts >= maxAttempts) {
                         await nodeManager.refreshRiffy?.();
                         await nodeManager.ensureNodeAvailable();
-                        player = client.riffy.createConnection({
+                        const activeRiffy = getActiveRiffy(client);
+                        if (!activeRiffy || typeof activeRiffy.createConnection !== 'function') {
+                            throw new Error('The active Lavalink player manager is unavailable.');
+                        }
+                        player = activeRiffy.createConnection({
                             guildId: interaction.guildId,
                             voiceChannel: userVoiceChannel,
                             textChannel: interaction.channelId,
