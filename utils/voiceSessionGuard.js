@@ -2,8 +2,7 @@ const { MessageFlags } = require('discord.js');
 const { getEmoji } = require('../UI/emojis/emoji');
 const { buildPaleCard } = require('./responseHandler');
 
-// Keep this guard scoped to music commands only. Non-music commands must
-// continue working even while the music player is active in another channel.
+// Every music command must pass the same voice-session check before execution.
 const MUSIC_COMMANDS = new Set([
     'autoplay', 'clear', 'filters', 'forcefix', 'join', 'jump', 'leave',
     'move', 'np', 'pause', 'play', 'queue', 'remove', 'resume', 'search',
@@ -19,16 +18,26 @@ function buildVoiceSessionMismatch(client, interaction) {
     const guild = interaction.guild;
     const player = client.riffy?.players?.get(interaction.guildId);
 
-    // Prefer Discord's live voice state. Riffy's cached voiceChannel can be
-    // stale briefly during joins, moves, reconnects, or gateway updates.
-    const liveBotChannelId = guild?.members?.me?.voice?.channelId || null;
-    const playerChannelId = player && !player.destroyed ? player.voiceChannel : null;
-    const botVoiceChannelId = liveBotChannelId || playerChannelId;
+    // Discord's voice-state cache is the primary source. The member cache and
+    // Riffy player are fallbacks for gateway/cache timing differences.
+    const botUserId = client.user?.id;
+    const botVoiceState = botUserId ? guild?.voiceStates?.cache?.get(botUserId) : null;
+    const botMember = botUserId ? guild?.members?.cache?.get(botUserId) : guild?.members?.me;
+    const botVoiceChannelId =
+        botVoiceState?.channelId ||
+        botMember?.voice?.channelId ||
+        guild?.members?.me?.voice?.channelId ||
+        (player && !player.destroyed ? player.voiceChannel : null) ||
+        null;
 
-    // No active bot voice session means there is no session mismatch to show.
+    // No active bot voice session means there is no mismatch to report.
     if (!botVoiceChannelId) return null;
 
-    const userVoiceChannelId = interaction.member?.voice?.channelId || null;
+    const userVoiceChannelId =
+        interaction.member?.voice?.channelId ||
+        guild?.voiceStates?.cache?.get(interaction.user?.id)?.channelId ||
+        null;
+
     if (userVoiceChannelId === botVoiceChannelId) return null;
 
     const voiceEmoji = getEmoji('voice', client) || '🔈';
