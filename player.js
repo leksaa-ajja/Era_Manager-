@@ -690,11 +690,14 @@ async function initializePlayer(client) {
     });
 
     client.riffy.on("queueEnd", async (player) => {
-        const channel = client.channels.cache.get(player.textChannel);
-        const guildId = player.guildId;
-        clearTrackMediaCache(guildId);
-    
+        const guildId = player?.guildId || 'unknown';
+        let channel = null;
+
         try {
+            channel = player?.textChannel
+                ? client.channels.cache.get(player.textChannel)
+                : null;
+            clearTrackMediaCache(guildId);
             const settings = await getAutoplaySettings(guildId);
             const is24_7 = settings?.twentyfourseven;
     
