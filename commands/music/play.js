@@ -23,12 +23,16 @@ const spotifyApi = new SpotifyWebApi({
     clientSecret: config.spotifyClientSecret,
 });
 
-async function waitForPlayerConnection(player, timeoutMs = 7000) {
+async function waitForPlayerConnection(player, timeoutMs = 10000) {
     const startedAt = Date.now();
     while (Date.now() - startedAt < timeoutMs) {
-        if (player?.connected) {
+        const voiceReady = player?.connection?.isReady;
+        // Riffy exposes isReady once Discord's session, endpoint and token
+        // have all arrived. Keep compatibility with builds without this getter.
+        if (player?.connected && voiceReady !== false) {
             return true;
         }
+        if (!player || player.destroyed) return false;
         await new Promise((resolve) => setTimeout(resolve, 150));
     }
     return false;
@@ -44,18 +48,25 @@ async function getSpotifyPlaylistTracks(playlistId) {
         let limit = 100;
         let total = 0;
 
-        do {
+        while (offset < total) {
             const response = await spotifyApi.getPlaylistTracks(playlistId, { limit, offset });
-            total = response.body.total;
-            offset += limit;
+            const items = response?.body?.items;
+            total = Number(response?.body?.total) || 0;
 
-            for (const item of response.body.items) {
-                if (item.track && item.track.name && item.track.artists) {
-                    const trackName = `${item.track.name} - ${item.track.artists.map(a => a.name).join(', ')}`;
+            if (!Array.isArray(items) || items.length === 0) break;
+
+            for (const item of items) {
+                const track = item?.track;
+                if (track?.name && Array.isArray(track.artists)) {
+                    const trackName = `${track.name} - ${track.artists.map(a => a.name).filter(Boolean).join(', ')}`;
                     tracks.push(trackName);
                 }
             }
-        } while (tracks.length < total);
+
+            // Advance by records returned, not successfully parsed tracks. Deleted,
+            // local or unavailable Spotify entries must never trap this loop.
+            offset += items.length;
+        }
 
         return tracks;
     } catch (error) {
