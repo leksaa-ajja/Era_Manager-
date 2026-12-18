@@ -79,7 +79,7 @@ module.exports = {
                 );
             }
 
-            const existingPlayer = client.riffy.players.get(interaction.guildId);
+            const existingPlayer = getActiveRiffy(client)?.players?.get(interaction.guildId);
             const voiceCheck = await checkVC(interaction, existingPlayer);
             if (!voiceCheck.allowed) {
                 const reply = await interaction.editReply(voiceCheck.response);
@@ -118,7 +118,7 @@ module.exports = {
             while (attempts < maxAttempts) {
                 await nodeManager.ensureNodeAvailable();
                 try {
-                    player = client.riffy.createConnection({
+                    player = getActiveRiffy(client).createConnection({
                         guildId: interaction.guildId,
                         voiceChannel: userVoiceChannel,
                         textChannel: interaction.channelId,
@@ -137,7 +137,7 @@ module.exports = {
                     if (attempts >= maxAttempts) {
                         await nodeManager.refreshRiffy?.();
                         await nodeManager.ensureNodeAvailable();
-                        player = client.riffy.createConnection({
+                        player = getActiveRiffy(client).createConnection({
                             guildId: interaction.guildId,
                             voiceChannel: userVoiceChannel,
                             textChannel: interaction.channelId,
@@ -151,13 +151,13 @@ module.exports = {
 
             let resolve;
             try {
-                resolve = await client.riffy.resolve({ query, requester: interaction.user.username });
+                resolve = await getActiveRiffy(client).resolve({ query, requester: interaction.user.username });
             } catch (err) {
                 const msg = err?.message || '';
                 if (msg.includes('fetch failed') || msg.includes('No nodes are available') || (err.cause && err.cause.code === 'ECONNREFUSED')) {
                     await nodeManager.reconnectNodesNow?.(5000).catch(() => {});
                     await nodeManager.ensureNodeAvailable();
-                    resolve = await client.riffy.resolve({ query, requester: interaction.user.username });
+                    resolve = await getActiveRiffy(client).resolve({ query, requester: interaction.user.username });
                 } else {
                     throw err;
                 }
