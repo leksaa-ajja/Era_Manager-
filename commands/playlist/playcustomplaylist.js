@@ -206,7 +206,7 @@ module.exports = {
             }
 
             if (!player.playing && !player.paused && player.queue.length > 0) {
-                player.play();
+                await player.play();
             } else if (player.queue.length === 0) {
                 return sendErrorResponse(
                     interaction,
