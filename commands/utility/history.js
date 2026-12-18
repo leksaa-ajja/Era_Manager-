@@ -112,6 +112,7 @@ module.exports = {
             });
 
             collector.on('collect', async (i) => {
+                try {
                 const deferredUpdate = await safeDeferUpdate(i);
                 if (!deferredUpdate && !i.deferred && !i.replied) return;
 
@@ -135,7 +136,16 @@ module.exports = {
                     components: [updatedContainer, footerContainer, row],
                     flags: MessageFlags.IsComponentsV2,
                 });
-            });
+
+                } catch (handlerError) {
+                    console.error(`[ HISTORY ] Collector handler failed; guild=${interaction.guildId}; error=${handlerError?.stack || handlerError}`);
+                    if (i.deferred || i.replied) {
+                        await i.followUp({ content: '⚠️ This interaction could not be completed. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
+                    } else {
+                        await i.reply({ content: '⚠️ This interaction could not be completed. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => {});
+                    }
+                }
+                        });
 
             collector.on('end', async () => {
                 try {
