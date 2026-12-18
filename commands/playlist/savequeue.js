@@ -1,4 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
+const { getLavalinkManager } = require('../../lavalink.js');
 const config = require('../../config.js');
 const { playlistCollection } = require('../../mongodb.js');
 const { sendErrorResponse, sendSuccessResponse, handleCommandError, safeDeferReply } = require('../../utils/responseHandler.js');
@@ -13,6 +14,12 @@ const data = new SlashCommandBuilder()
       .setRequired(true)
   );
 
+function getActiveRiffy(client) {
+    const activeRiffy = getLavalinkManager()?.riffy || client.riffy;
+    if (activeRiffy && client.riffy !== activeRiffy) client.riffy = activeRiffy;
+    return activeRiffy;
+}
+
 module.exports = {
     data: data,
     run: async (client, interaction) => {
@@ -21,7 +28,7 @@ module.exports = {
             if (!deferred && !interaction.deferred && !interaction.replied) return;
             const lang = await getLang(interaction.guildId);
 
-            const player = client.riffy.players.get(interaction.guildId);
+            const player = getActiveRiffy(client)?.players?.get(interaction.guildId);
             const playlistName = interaction.options.getString('name');
 
             if (!player || player.queue.length === 0) {
