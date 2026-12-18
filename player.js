@@ -1644,7 +1644,11 @@ async function startProgressUpdates(client, guildId, message, player, track) {
     const boundChannelId = message.channelId;
     const boundTrackUri = track.info.uri;
     let updateCount = 0;
+    let updateInFlight = false;
     const updateInterval = setInterval(async () => {
+        // Prevent overlapping Discord fetch/edit operations when the API is slow.
+        if (updateInFlight) return;
+        updateInFlight = true;
         try {
             const currentPlayer = client.riffy.players.get(guildId);
             if (!currentPlayer || currentPlayer !== player) {
@@ -1762,8 +1766,13 @@ async function startProgressUpdates(client, guildId, message, player, track) {
                 }
             }
         } catch (error) {
+            console.warn(`[ PLAYER ][PROGRESS ] Stopping progress updates for guild ${guildId}, message ${boundMessageId}: ${error?.message || error}`);
             clearInterval(updateInterval);
-            progressUpdateIntervals.delete(guildId);
+            if (progressUpdateIntervals.get(guildId) === updateInterval) {
+                progressUpdateIntervals.delete(guildId);
+            }
+        } finally {
+            updateInFlight = false;
         }
     }, 15000); // 5000ms to 15000ms (15 seconds) to reduce CPU/memory usage
     
