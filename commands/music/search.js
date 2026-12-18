@@ -237,11 +237,13 @@ module.exports = {
                 time: 15000
             });
 
+            let selectionHandled = false;
+
             collector.on('collect', async (i) => {
                 const deferredUpdate = await safeDeferUpdate(i);
                 if (!deferredUpdate && !i.deferred && !i.replied) return;
                 if (i.customId.startsWith('search_cancel_')) {
-                    collector.stop();
+                    collector.stop('cancelled');
                     setTimeout(() => {
                         message.delete().catch(() => {});
                     }, 1000);
@@ -259,20 +261,44 @@ module.exports = {
                 requesters.set(selectedTrack.info.uri, interaction.user.username);
 
                 let connectionAttempts = 0;
-                while (!player.connected && connectionAttempts < 20) {
+                while (!player.connected && connectionAttempts < 70) {
                     await new Promise(resolve => setTimeout(resolve, 100));
                     connectionAttempts++;
                 }
 
+                if (!player.connected) {
+                    player.queue.remove?.(selectedTrack);
+                    requesters.delete(selectedTrack.info.uri);
+                    await interaction.editReply({
+                        components: [buildPaleCard(
+                            '⚠️ Voice Connection Failed',
+                            ['The bot could not establish a Discord voice connection. Please try again.']
+                        )],
+                        flags: MessageFlags.IsComponentsV2
+                    }).catch(() => {});
+                    collector.stop('voice_connection_failed');
+                    return;
+                }
+
+                selectionHandled = true;
                 if (!player.playing && !player.paused && player.queue.length > 0) player.play();
 
-                collector.stop();
+                collector.stop('selected');
                 setTimeout(() => {
                     message.delete().catch(() => {});
                 }, 500);
             });
 
             collector.on('end', async () => {
+                if (!selectionHandled && player && !player.destroyed &&
+                    player.queue.length === 0 && !player.playing && !player.paused) {
+                    try {
+                        player.destroy();
+                    } catch (cleanupError) {
+                        console.warn('[ SEARCH ] Failed to clean up unused voice player:', cleanupError.message);
+                    }
+                }
+
                 try {
                     setTimeout(() => {
                         message.delete().catch(() => {});
