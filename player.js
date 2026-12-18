@@ -410,7 +410,7 @@ async function initializePlayer(client) {
         const title = track?.info?.title || 'unknown';
         console.warn(`[ LAVALINK ][TRACK STUCK ] guild=${player?.guildId || 'unknown'} track="${title}" payload=${JSON.stringify(payload || {}).slice(0, 1200)}`);
         if (player && !player.destroyed) {
-            try { player.stop(); } catch (stopError) {
+            try { await player.stop(); } catch (stopError) {
                 console.warn(`[ LAVALINK ][TRACK STUCK ] Could not stop stuck track: ${stopError?.message || stopError}`);
             }
         }
@@ -688,7 +688,7 @@ async function initializePlayer(client) {
                     const lang = await getLang(guildId).catch(() => ({ console: { player: {} } }));
                     const t = lang.console?.player || {};
                     if (!is24_7) {
-                        player.destroy();
+                        await player.destroy();
                         await sendTransientCard(channel, t.queueEnd?.noMoreAutoplay || "⚠️ **No more tracks to autoplay. Disconnecting...**", 5000, 'Autoplay Ended');
                     } else {
                         await sendTransientCard(channel, t.queueEnd?.twentyfoursevenEmpty || "🔄 **24/7 Mode: Bot will stay in voice channel. Queue is empty.**", 5000, 'Queue Empty');
@@ -701,7 +701,7 @@ async function initializePlayer(client) {
                 const langSync = getLangSync();
                 console.log(langSync.console?.player?.autoplayDisabled?.replace('{guildId}', guildId) || `Autoplay is disabled for guild: ${guildId}`);
                 if (!is24_7) {
-                    player.destroy();
+                    await player.destroy();
                     await sendTransientCard(channel, t.queueEnd?.queueEndedAutoplayDisabled || "🎶 **Queue has ended. Autoplay is disabled.**", 5000, 'Queue Ended');
                 } else {
                     await sendTransientCard(channel, t.queueEnd?.twentyfoursevenEmpty || "🔄 **24/7 Mode: Bot will stay in voice channel. Queue is empty.**", 5000, 'Queue Empty');
