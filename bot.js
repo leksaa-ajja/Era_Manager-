@@ -92,10 +92,25 @@ initializePlayer(client).catch(error => {
 
 client.on("clientReady", async () => {
     const lang = getLangSync();
-    const activityType = ActivityType[config.activityType] ?? ActivityType.Watching;
+
+    // Clear any stale voice connection after startup; this bot should remain
+    // out of every voice channel until a user explicitly starts music.
+    for (const guild of client.guilds.cache.values()) {
+        try {
+            const botMember = guild.members.me;
+            if (botMember?.voice?.channelId) {
+                await botMember.voice.disconnect("Clear stale voice connection on startup");
+                console.log(`[ VOICE ] Disconnected stale voice session in guild=${guild.id}`);
+            }
+        } catch (error) {
+            console.warn(`[ VOICE ] Could not clear stale voice session in guild=${guild.id}: ${error?.message || error}`);
+        }
+    }
+
+    // Keep the requested idle Watching status; never switch to Listening.
     client.user.setPresence({
         status: "idle",
-        activities: [{ name: config.activityName || "! ꜱᴏɴɪᴄ 💤 | Music", type: activityType }]
+        activities: [{ name: "Sonic 💤 | Sonic Developer", type: ActivityType.Watching }]
     });
     console.log(`${colors.cyan}[ SYSTEM ]${colors.reset} ${colors.green}${lang.console?.bot?.clientLogged?.replace('{tag}', client.user.tag) || `Client logged as ${client.user.tag}`}${colors.reset}`);
     console.log(`${colors.cyan}[ MUSIC ]${colors.reset} ${colors.green}${lang.console?.bot?.musicSystemReady || 'Riffy Music System Ready 🎵'}${colors.reset}`);
