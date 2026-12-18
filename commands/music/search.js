@@ -254,6 +254,7 @@ module.exports = {
             let selectionHandled = false;
 
             collector.on('collect', async (i) => {
+                try {
                 // Lock synchronously, before acknowledging the interaction.
                 // safeDeferUpdate() is async, so placing the lock after it still
                 // allows two rapid component clicks to pass the guard.
@@ -351,6 +352,12 @@ module.exports = {
                 setTimeout(() => {
                     message.delete().catch(() => {});
                 }, 500);
+
+                } catch (handlerError) {
+                    console.error('[ SEARCH ] Selection collector handler failed:', handlerError);
+                    selectionHandled = false;
+                    collector.stop('handler_error');
+                }
             });
 
             collector.on('end', async () => {
