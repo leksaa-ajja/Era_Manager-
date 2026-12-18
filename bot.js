@@ -223,39 +223,14 @@ client.on("raw", (d) => {
     const { GatewayDispatchEvents } = require("discord.js");
     if (![GatewayDispatchEvents.VoiceStateUpdate, GatewayDispatchEvents.VoiceServerUpdate].includes(d.t)) return;
 
-    // Capture only the bot's own voice-state packet plus credential presence (never secrets).
-    if (d.t === GatewayDispatchEvents.VoiceStateUpdate && d.d?.user_id === client.user?.id) {
-        console.log(`[ VOICE HANDSHAKE ] bot_state guild=${d.d?.guild_id || 'unknown'} channel=${d.d?.channel_id || 'null'} session=${Boolean(d.d?.session_id)} self_deaf=${Boolean(d.d?.self_deaf)} self_mute=${Boolean(d.d?.self_mute)}`);
-    } else if (d.t === GatewayDispatchEvents.VoiceServerUpdate) {
-        console.log(`[ VOICE HANDSHAKE ] server_state guild=${d.d?.guild_id || 'unknown'} endpoint=${Boolean(d.d?.endpoint)} token=${Boolean(d.d?.token)}`);
-    }
-
-    if (config.voiceDebug === true) {
-        if (d.t === GatewayDispatchEvents.VoiceStateUpdate) {
-            const isBot = d.d?.user_id === client.user?.id;
-            console.log(`[ VOICE DEBUG ] raw=${d.t} guild=${d.d?.guild_id || 'null'} botUser=${isBot} channel=${d.d?.channel_id || 'null'} sessionId=${d.d?.session_id ? 'yes' : 'no'}`);
-        } else {
-            console.log(`[ VOICE DEBUG ] raw=${d.t} guild=${d.d?.guild_id || 'null'} endpoint=${d.d?.endpoint ? 'yes' : 'no'} token=${d.d?.token ? 'yes' : 'no'}`);
-        }
-    }
-    // Use the manager's active Riffy instance during reconnect/rebuild.
-    const { getLavalinkManager } = require("./lavalink.js");
-    const activeRiffy = getLavalinkManager()?.riffy || client.riffy;
-    if (!activeRiffy || typeof activeRiffy.updateVoiceState !== 'function') {
-        if (!client._voicePacketWarningShown) {
-            client._voicePacketWarningShown = true;
-            console.warn('[ VOICE HANDSHAKE ] Voice packet received before Riffy was ready; packet skipped.');
-        }
+    // Forward Discord voice gateway packets directly to the Riffy instance
+    // initialized by initializePlayer(), matching the original Riffy flow.
+    if (!client.riffy || typeof client.riffy.updateVoiceState !== "function") {
+        console.warn("[ VOICE HANDSHAKE ] Riffy is not ready; voice packet skipped.");
         return;
     }
-    if (client.riffy !== activeRiffy) client.riffy = activeRiffy;
-    try {
-        Promise.resolve(activeRiffy.updateVoiceState(d)).catch((error) => {
-            console.error(`[ VOICE HANDSHAKE ] Failed to forward Discord voice packet to Riffy; event=${d.t}; guild=${d.d?.guild_id || 'unknown'}; error=${error?.stack || error}`);
-        });
-    } catch (error) {
-        console.error(`[ VOICE HANDSHAKE ] Could not dispatch Discord voice packet to Riffy; event=${d.t}; guild=${d.d?.guild_id || 'unknown'}; error=${error?.stack || error}`);
-    }
+
+    client.riffy.updateVoiceState(d);
 });
 
 client.login(config.TOKEN || process.env.TOKEN).catch((e) => {
