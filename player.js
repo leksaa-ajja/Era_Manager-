@@ -9,6 +9,12 @@ const axios = require('axios');
 const { getAutoplaySettings, playlistCollection } = require('./mongodb.js');
 const { initializeLavalinkManager, getLavalinkManager } = require('./lavalink.js');
 const { cardFromMessage, safeDeferUpdate } = require('./utils/responseHandler.js');
+function getActiveRiffy(client) {
+    const activeRiffy = getLavalinkManager()?.riffy || client?.riffy;
+    if (activeRiffy && client && client.riffy !== activeRiffy) client.riffy = activeRiffy;
+    return activeRiffy;
+}
+
 
 let getLangSync, getLang;
 try {
@@ -443,7 +449,7 @@ async function initializePlayer(client) {
 
         await new Promise(resolve => setTimeout(resolve, 200));
 
-        const currentPlayer = client.riffy.players.get(player.guildId);
+        const currentPlayer = getActiveRiffy(client)?.players?.get(player.guildId);
         if (!currentPlayer || currentPlayer !== player || player.destroyed) {
             const lang = getLangSync();
             console.error(`[ LAVALINK ] ${lang.console?.player?.playerInvalid?.replace('{guildId}', player.guildId) || `Player invalid or destroyed for guild ${player.guildId} - ignoring event`}`);
@@ -838,7 +844,7 @@ async function refreshNowPlayingPanel(client, guildId) {
     const stored = nowPlayingMessages.get(guildId);
     if (!stored) return;
 
-    const player = client.riffy.players.get(guildId);
+    const player = getActiveRiffy(client)?.players?.get(guildId);
     if (!player || player.destroyed || !player.current) return;
 
     const channel = client.channels.cache.get(stored.channelId);
@@ -978,7 +984,7 @@ function setupCollector(client, player, channel, message) {
             return;
         }
 
-            const activePlayer = client.riffy?.players?.get(player.guildId);
+            const activePlayer = getActiveRiffy(client)?.players?.get(player.guildId);
             if (!player || player.destroyed || activePlayer !== player) {
                 await i.reply({ content: '⚠️ This music panel is no longer active. Start playback again with /play.', flags: MessageFlags.Ephemeral }).catch(() => {});
                 return;
@@ -1208,7 +1214,7 @@ async function handleInteraction(client, i, player, channel) {
 async function handlePlayerModalSubmit(client, modal, player, channel) {
     await modal.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
 
-    const activePlayer = player && client.riffy?.players?.get(player.guildId);
+    const activePlayer = player && getActiveRiffy(client)?.players?.get(player.guildId);
     if (!player || player.destroyed || activePlayer !== player) {
         await modal.editReply({ content: '⚠️ This music session has ended. Start playback again with /play.' }).catch(() => {});
         return;
@@ -1222,7 +1228,7 @@ async function handlePlayerModalSubmit(client, modal, player, channel) {
                 return;
             }
 
-            const resolve = await client.riffy.resolve({ query, requester: modal.user.username });
+            const resolve = await getActiveRiffy(client).resolve({ query, requester: modal.user.username });
             if (!resolve || !Array.isArray(resolve.tracks) || !resolve.tracks.length) {
                 await modal.editReply({ content: '❌ No results found for that query.' }).catch(() => {});
                 return;
@@ -1482,7 +1488,7 @@ async function showLyrics(client, channel, player) {
         let interval;
         const updateLyrics = async () => {
         // Stop updating this panel once its player or track is no longer active.
-        const activePlayer = client.riffy?.players?.get(guildId);
+        const activePlayer = getActiveRiffy(client)?.players?.get(guildId);
         if (!activePlayer || activePlayer !== player || player.destroyed ||
             player.current?.info?.uri !== track.uri) {
             if (interval) clearInterval(interval);
@@ -1712,7 +1718,7 @@ async function startProgressUpdates(client, guildId, message, player, track) {
         if (updateInFlight) return;
         updateInFlight = true;
         try {
-            const currentPlayer = client.riffy.players.get(guildId);
+            const currentPlayer = getActiveRiffy(client)?.players?.get(guildId);
             if (!currentPlayer || currentPlayer !== player) {
                 clearInterval(updateInterval);
                 progressUpdateIntervals.delete(guildId);
