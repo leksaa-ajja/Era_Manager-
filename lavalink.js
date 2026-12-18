@@ -94,7 +94,7 @@ class LavalinkNodeManager {
                     // of silently dropping Lavalink's voice gateway payload.
                     const shards = this.client.ws?.shards;
                     const shardCount = shards?.size || 0;
-                    if (shardCount > 0 && /^\\d{17,20}$/.test(String(guildId))) {
+                    if (shardCount > 0 && /^\d{17,20}$/.test(String(guildId))) {
                         const shardId = Number((BigInt(guildId) >> 22n) % BigInt(shardCount));
                         const shard = shards.get(shardId);
                         if (shard && typeof shard.send === 'function') {
