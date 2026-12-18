@@ -37,31 +37,29 @@ class StatusManager {
         }
     }
 
-    async setPlayingStatus(trackTitle) {
-        this.stopCurrentStatus();
-        this.isPlaying = true;
-        
-        const activity = `🎵 ${trackTitle}`;
-     
-        await this.client.user.setPresence({
-            activities: [{
-                name: activity,
-                type: ActivityType.Listening
-            }],
-            status: require('../config').activityStatus || 'idle'
-        });
-        
-        this.currentInterval = setInterval(async () => {
-            if (this.isPlaying) {
-                await this.client.user.setPresence({
-                    activities: [{
-                        name: activity,
-                        type: ActivityType.Listening
-                    }],
-                    status: require('../config').activityStatus || 'idle'
-                });
+    async setPlayingStatus() {
+        // Keep the same default Watching presence while music is playing.
+        // Track titles are shown in the voice-channel status instead.
+        await this.setDefaultStatus();
+    }
+
+    async onPlayerConnect(guildId, channelId) {
+        // A Riffy connection is requested before Discord confirms the bot's
+        // VOICE_STATE_UPDATE. Wait for that confirmation before setting status.
+        const guild = this.client.guilds.cache.get(guildId);
+        if (!guild || !channelId) return false;
+
+        for (let attempt = 0; attempt < 20; attempt++) {
+            const botChannelId = guild.members.me?.voice?.channelId;
+            if (botChannelId === channelId) {
+                await this.setVoiceChannelStatus(guildId, null, channelId);
+                return true;
             }
-        }, 30000);
+            await new Promise(resolve => setTimeout(resolve, 250));
+        }
+
+        console.warn('[ VOICE STATUS ] Join confirmed by Riffy but Discord voice state did not reach channel=' + channelId + ' within 5 seconds.');
+        return false;
     }
 
     async setVoiceChannelStatus(guildId, trackTitle = null, channelId = null) {
@@ -234,7 +232,7 @@ class StatusManager {
         const config = require('../config');
         const defaultActivity = {
             name: config.activityName || '🎵 Ready for music!',
-            type: ActivityType[config.activityType?.toUpperCase()] || ActivityType.Watching
+            type: ActivityType.Watching
         };
         
         await this.client.user.setPresence({

@@ -82,11 +82,21 @@ module.exports = {
             const lang = await getLang(interaction.guildId);
             const t = lang.music.play;
 
-            const query = interaction.options.getString('name');
+            const query = interaction.options.getString('name')?.trim();
 
             const deferred = await safeDeferReply(interaction);
 
             if (!deferred && !interaction.deferred && !interaction.replied) return;
+
+            // Prefix adapters can return null when ?play is used without a query.
+            // Reject it before voice/player setup so the command never crashes on query.includes().
+            if (!query) {
+                return sendErrorResponse(
+                    interaction,
+                    'Please provide a song name, Spotify link, or playlist link to play.',
+                    5000
+                );
+            }
             const existingPlayer = client.riffy.players.get(interaction.guildId);
             const voiceCheck = await checkVC(interaction, existingPlayer);
             if (!voiceCheck.allowed) {

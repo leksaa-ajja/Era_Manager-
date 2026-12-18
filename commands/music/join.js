@@ -25,6 +25,10 @@ module.exports = {
 
             let player = client.riffy?.players?.get(interaction.guildId);
             if (player && !player.destroyed && player.voiceChannel === channelId) {
+                // Re-apply the idle VC status if the bot is already connected.
+                client.statusManager?.onPlayerConnect(interaction.guildId, channelId).catch(error => {
+                    console.warn('[ VOICE STATUS ] Could not apply idle status after /join:', error.message);
+                });
                 const card = buildPaleCard('Already Connected', [
                     `${getEmoji('success', client) || '✅'} I am already connected to <#${channelId}>. You can start playing music.`
                 ]);
@@ -43,6 +47,11 @@ module.exports = {
                 voiceChannel: channelId,
                 textChannel: interaction.channelId,
                 deaf: true
+            });
+
+            // Set the default VC status after Discord confirms the bot's voice state.
+            client.statusManager?.onPlayerConnect(interaction.guildId, channelId).catch(error => {
+                console.warn('[ VOICE STATUS ] Could not apply idle status after /join:', error.message);
             });
 
             const card = buildPaleCard('Voice Synchronization Success', [
