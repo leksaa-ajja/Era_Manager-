@@ -28,24 +28,15 @@ module.exports = {
             const playlistName = interaction.options.getString('playlist');
             const songInput = interaction.options.getString('input');
             const userId = interaction.user.id;
+            const serverId = interaction.guildId;
 
-            const playlist = await playlistCollection.findOne({ name: playlistName });
+            const playlist = await playlistCollection.findOne({ name: playlistName, serverId, userId });
             if (!playlist) {
                 return sendErrorResponse(
                     interaction,
                     `${lang.playlist.addsong.notFound.title}\n\n` +
                     `${lang.playlist.addsong.notFound.message.replace('{name}', playlistName)}\n` +
                     `${lang.playlist.addsong.notFound.note}`,
-                    5000
-                );
-            }
-
-            if (playlist.userId !== userId) {
-                return sendErrorResponse(
-                    interaction,
-                    `${lang.playlist.addsong.accessDenied.title}\n\n` +
-                    `${lang.playlist.addsong.accessDenied.message}\n` +
-                    `${lang.playlist.addsong.accessDenied.note}`,
                     5000
                 );
             }
@@ -60,7 +51,7 @@ module.exports = {
             }
 
             await playlistCollection.updateOne(
-                { name: playlistName },
+                { name: playlistName, serverId, userId },
                 { $push: { songs: song } }
             );
 
