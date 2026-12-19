@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 const { getEmoji, getButtonEmoji } = require('../../UI/emojis/emoji');
-const { playlistCollection } = require('../../mongodb.js');
+const { playlistCollection } = require('../../sqlite.js');
 const { getLang } = require('../../utils/languageLoader.js');
 const { handleCommandError, safeDeferReply, safeDeferUpdate, buildPaleCard, sanitizeTitle, stripLeadingIcons } = require('../../utils/responseHandler.js');
 
