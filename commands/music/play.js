@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags, EmbedBuilder } = require('discord.js');
 const config = require('../../config.js');
 const SpotifyWebApi = require('spotify-web-api-node');
 const { getData } = require('spotify-url-info')(require('node-fetch'));
@@ -7,6 +7,7 @@ const { checkVoiceChannel: checkVC } = require('../../utils/voiceChannelCheck.js
 const { getLavalinkManager } = require('../../lavalink.js');
 const { getLang } = require('../../utils/languageLoader');
 const { getEmoji } = require('../../UI/emojis/emoji');
+const { getMusicRequestSetup } = require('../../sqlite');
 const requesters = new Map();
 
 const data = new SlashCommandBuilder()
@@ -318,32 +319,45 @@ module.exports = {
                 );
             }
 
-            const successTitle = isPlaylist ? t.success.titlePlaylist : t.success.titleTrack;
-            const titleIcon = isPlaylist ? (getEmoji('playlist') || '📚') : (getEmoji('music') || '🎵');
-            const addedIcon = isPlaylist ? (getEmoji('playlist') || '📚') : (getEmoji('success') || '✅');
-            const statusIcon = player.playing ? (getEmoji('play') || '▶️') : (getEmoji('pause') || '⏸️');
-            const statusText = stripLeadingIcons(player.playing ? t.success.nowPlaying : t.success.queueReady);
-            const successContainer = buildPaleCard(
-                `${titleIcon} ${sanitizeTitle(successTitle, 'Play')}`,
-                [
-                    `### ${addedIcon} Added` + '\n' +
-                    (isPlaylist
-                        ? t.success.playlistAdded.replace('{count}', queuedTracks)
-                        : t.success.trackAdded),
-                    `### ${statusIcon} Status` + '\n' +
-                    statusText
-                ]
-            );
-
-            const message = await interaction.editReply({ 
-                components: [successContainer],
-                flags: MessageFlags.IsComponentsV2,
-                fetchReply: true
+            const setup = getMusicRequestSetup(interaction.guildId);
+            const outputChannel = setup
+                ? await client.channels.fetch(setup.request_channel_id).catch(() => null)
+                : interaction.channel;
+            const addedTrack = player.current || player.queue?.[player.queue.length - 1] || null;
+            const durationMs = Number(addedTrack?.info?.length || 0);
+            const duration = durationMs
+                ? [Math.floor(durationMs / 3600000), Math.floor((durationMs % 3600000) / 60000), Math.floor((durationMs % 60000) / 1000)]
+                    .filter((part, index) => part > 0 || index > 0).map(part => String(part).padStart(2, '0')).join(':')
+                : 'Unknown';
+            const isCurrentTrack = Boolean(addedTrack?.info?.uri && player.current?.info?.uri === addedTrack.info.uri);
+            const position = isCurrentTrack ? 1 : Math.max(1, player.queue.length);
+            const title = String(addedTrack?.info?.title || query).slice(0, 180);
+            const trackUrl = addedTrack?.info?.uri;
+            const titleText = trackUrl && /^https?:\\/\\//i.test(trackUrl)
+                ? '[' + title.replace(/\\[/g, '(').replace(/\\]/g, ')') + '](' + trackUrl + ')'
+                : '**' + title + '**';
+            const enqueued = new EmbedBuilder()
+                .setColor(config.embedColor || '#e11d2e')
+                .setTitle('Track Enqueued')
+                .setDescription(
+                    'Added ' + titleText + ' to the queue.\\n' +
+                    'Requested By <@' + interaction.user.id + '>, Duration: **' + duration + '**, Position **#' + position + '**'
+                )
+                .setFooter({ text: '! ꜱᴏɴɪᴄ 💤 • Music Request' });
+            const thumbnail = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail;
+            if (thumbnail && /^https?:\\/\\//i.test(thumbnail)) enqueued.setThumbnail(thumbnail);
+            if (outputChannel?.send) {
+                await outputChannel.send({ embeds: [enqueued], allowedMentions: { users: [interaction.user.id] } });
+            }
+            await interaction.editReply({
+                content: setup ? 'Your track request was posted in <#' + setup.request_channel_id + '>.' : 'Track added to the queue.',
+                components: [],
+                embeds: []
             });
-
-            setTimeout(() => {
-                message.delete().catch(() => {}); 
-            }, 3000);
+            const response = await interaction.fetchReply?.().catch(() => null);
+            if (response && !response.flags?.has?.(MessageFlags.Ephemeral)) {
+                setTimeout(() => response.delete().catch(() => {}), 2500);
+            }
 
         } catch (error) {
             if (typeof cleanupUnstartedPlayer === 'function') {
