@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, ChannelType, PermissionsBitField, ContainerBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, ChannelType, PermissionsBitField, ContainerBuilder, SectionBuilder, ThumbnailBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 const { getEmoji, getButtonEmoji } = require('../../UI/emojis/emoji');
 const { getMusicRequestSetup, saveMusicRequestSetup } = require('../../sqlite');
 
@@ -19,20 +19,41 @@ function makeButton(client, id, label, emojiKey, fallback, style = ButtonStyle.S
   return button;
 }
 
-function buildPanel(client) {
+function formatTrackDuration(milliseconds) {
+  const totalSeconds = Math.floor(Number(milliseconds || 0) / 1000);
+  if (!totalSeconds) return 'Unknown';
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [hours, minutes, seconds].map((part, index) => index === 0 && !hours ? null : String(part).padStart(2, '0')).filter(Boolean).join(':') || '00:00';
+}
+
+function buildPanel(client, nowPlaying = null) {
   const icon = key => getEmoji(key, client) || '🎵';
   const button = (id, label, key, fallback, style) => makeButton(client, id, label, key, fallback, style);
 
   const panel = new ContainerBuilder()
     .addTextDisplayComponents(t => t.setContent('## Control Panel'))
-    .addSeparatorComponents(s => s)
-    .addTextDisplayComponents(t => t.setContent(
-      'You can add songs by:\n' +
-      '• Searching for a track by name\n' +
-      '• Pasting links to individual songs or playlists\n' +
-      '• Using any of the play commands (e.g. `/play`)\n\n' +
-      'Use the controls below to manage the music player'
-    ))
+    .addSeparatorComponents(s => s);
+
+  if (nowPlaying?.track?.info) {
+    const info = nowPlaying.track.info;
+    const title = String(info.title || 'Unknown Track').slice(0, 180);
+    const url = /^https?:\\/\\//i.test(info.uri || '') ? info.uri : null;
+    const titleLine = url ? `[${title.replace(/\\[/g, '(').replace(/\\]/g, ')')}](${url})` : `**${title}**`;
+    const details = `### ${icon('music')} Now Playing\\n${titleLine}\\n${info.author || 'Unknown Artist'}\\n\\nRequester: ${nowPlaying.requester || 'Unknown'}\\nDuration: ${formatTrackDuration(info.length)}`;
+    const thumbnail = info.artworkUrl || info.thumbnail;
+    if (thumbnail && /^https?:\\/\\//i.test(thumbnail)) {
+      panel.addSectionComponents(new SectionBuilder()
+        .addTextDisplayComponents(t => t.setContent(details))
+        .setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbnail)));
+    } else {
+      panel.addTextDisplayComponents(t => t.setContent(details));
+    }
+    panel.addSeparatorComponents(s => s);
+  }
+
+  panel.addTextDisplayComponents(t => t.setContent('Use the controls below to manage the music player.'))
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent('### Playback Controls'))
     .addActionRowComponents(new ActionRowBuilder().addComponents(
@@ -112,6 +133,7 @@ async function restoreMusicPanels(client) {
 
 module.exports = {
   restoreMusicPanels,
+  buildPanel,
   data,
   permissions: PermissionsBitField.Flags.ManageChannels,
   run: async (client, interaction) => {
