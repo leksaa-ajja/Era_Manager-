@@ -351,7 +351,7 @@ module.exports = {
             };
             if (typeof artwork === 'string' && /^https?:\/\//i.test(artwork)) {
                 enqueuedPayload.embeds = [
-                    new EmbedBuilder().setColor(0x2B2D31).setThumbnail(artwork)
+                    new EmbedBuilder().setThumbnail(artwork)
                 ];
             }
             if (outputChannel?.send) {
