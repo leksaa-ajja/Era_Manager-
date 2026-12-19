@@ -10,6 +10,7 @@ const { getAutoplaySettings, playlistCollection, getMusicRequestSetup } = requir
 const { initializeLavalinkManager, getLavalinkManager } = require('./lavalink.js');
 const { cardFromMessage, safeDeferUpdate } = require('./utils/responseHandler.js');
 const { buildVoiceSessionMismatch } = require('./utils/voiceSessionGuard.js');
+const { buildPanel } = require('./commands/music/setup-request.js');
 
 let getLangSync, getLang;
 try {
@@ -28,6 +29,19 @@ const guildActiveFilter = new Map();
 const guildTrackMediaCache = new Map();
 const runtimeSavedPlaylists = new Map();
 const musicCard = new EnhancedMusicCard();
+
+async function refreshPersistentMusicPanel(client, guildId, nowPlaying = null) {
+    const saved = getMusicRequestSetup(guildId);
+    if (!saved?.panel_message_id) return false;
+    const channelId = saved.panel_channel_id || saved.request_channel_id;
+    const channel = await client.channels.fetch(channelId).catch(() => null);
+    if (!channel?.messages?.fetch) return false;
+    const message = await channel.messages.fetch(saved.panel_message_id).catch(() => null);
+    if (!message) return false;
+    await message.edit({ components: [buildPanel(client, nowPlaying)], flags: MessageFlags.IsComponentsV2 });
+    return true;
+}
+
 const useGeneratedSongCard = config.generateSongCard !== false;
 const COMMAND_MENTION_CACHE_TTL_MS = 5 * 60 * 1000;
 let commandMentionCache = {
@@ -483,9 +497,11 @@ async function initializePlayer(client) {
             console.error(lang.console?.player?.errorSavingHistory || "Error saving to history:", error);
         }
 
-        // A persistent control panel is already installed by /setup request.
-        // Do not create a second, temporary now-playing control panel for each track.
+        // Update the existing request-channel panel in place; never create a duplicate panel.
         if (getMusicRequestSetup(guildId)) {
+            await refreshPersistentMusicPanel(client, guildId, { track, requester }).catch(error => {
+                console.warn('[ MUSIC PANEL ] Now Playing refresh failed:', error?.message || error);
+            });
             await cleanupPreviousTrackMessages(channel, guildId);
             guildTrackMessages.delete(guildId);
             nowPlayingMessages.delete(guildId);
@@ -641,6 +657,9 @@ async function initializePlayer(client) {
             const hasNextTrack = player.queue.length > 0 || player.loop === "queue" || player.loop === "track" || settings?.autoplay;
             
             if (!hasNextTrack) {
+                await refreshPersistentMusicPanel(client, guildId, null).catch(error => {
+                    console.warn('[ MUSIC PANEL ] Empty-state refresh failed:', error?.message || error);
+                });
                 await cleanupTrackMessages(client, player);
             } else {
                 clearTrackMediaCache(guildId);
