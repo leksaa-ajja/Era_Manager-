@@ -23,7 +23,7 @@
     <img src="https://img.shields.io/badge/Lavalink-v4-FF6B6B?style=for-the-badge&logo=soundcloud&logoColor=white" alt="Lavalink v4" />
   </a>
   <a href="#">
-    <img src="https://img.shields.io/badge/SQLite-7.0+-47A248?style=for-the-badge&logo=SQLite&logoColor=white" alt="SQLite" />
+    <img src="https://img.shields.io/badge/SQLite-Embedded-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
   </a>
 </p>
 
@@ -147,7 +147,7 @@
 | Requirement | Version | Link |
 |-------------|---------|------|
 | **Node.js** | v18+ | [Download](https://nodejs.org/) |
-| **SQLite** | 7.0+ | [Atlas (Free)](https://www.SQLite.com/atlas) |
+| **SQLite** | Built into Node.js 24 (`node:sqlite`) | [SQLite Documentation](https://www.sqlite.org/docs.html) |
 | **Lavalink** | v4 | [Setup Guide](https://github.com/lavalink-devs/Lavalink) |
 | **Spotify App** | — | [Dashboard](https://developer.spotify.com/dashboard) |
 
@@ -179,7 +179,7 @@ Edit your `.env` file with real values:
 # Required
 DISCORD_TOKEN=your_bot_token_here
 OWNER_IDS=your_discord_user_id
-SQLite_URI=SQLite+srv://user:pass@cluster.SQLite.net/
+SQLITE_PATH=storage/sonic.sqlite
 
 # Optional — Spotify Support
 SPOTIFY_CLIENT_ID=your_spotify_client_id
@@ -302,7 +302,7 @@ Rina-Music/
 ├── 📄 config.js                      # Environment-based configuration (safe to commit)
 ├── 📄 index.js                       # Entry point
 ├── 📄 lavalink.js                    # Multi-node Lavalink manager with failover
-├── 📄 SQLite.js                     # Database connection & collection handlers
+├── 📄 sqlite.js                     # Database connection & collection handlers
 ├── 📄 player.js                      # Music engine — events, UI, controls, cards
 │
 ├── 📁 commands/
