@@ -333,15 +333,12 @@ module.exports = {
                 ? '[' + title.replace(/\[/g, '(').replace(/\]/g, ')') + '](' + trackUrl + ')'
                 : '**' + title + '**';
             const enqueued = new EmbedBuilder()
-                .setColor(config.embedColor || '#e11d2e')
-                .setTitle(getEmoji('music', client) + ' Track Enqueued')
+                .setColor(config.embedColor || '#2b2d31')
+                .setTitle('Track Enqueued')
                 .setDescription(
-                    'Added ' + titleText + ' to the queue.\n\n' +
-                    getEmoji('member', client) + ' **Requested By:** <@' + interaction.user.id + '>\n' +
-                    getEmoji('uptime', client) + ' **Duration:** ' + duration + '\n' +
-                    getEmoji('queue', client) + ' **Position:** #' + position
-                )
-                .setFooter({ text: '! ꜱᴏɴɪᴄ 💤 • Music Request' });
+                    'Added ' + titleText + ' to the queue\\n' +
+                    'Requested By <@' + interaction.user.id + '>, Duration: `' + duration + '`, Position `#' + position + '`'
+                );
             const thumbnail = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail;
             if (thumbnail && /^https?:\/\//i.test(thumbnail)) enqueued.setThumbnail(thumbnail);
             if (outputChannel?.send) {
