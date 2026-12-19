@@ -4,7 +4,7 @@ const { buildPaleCard } = require('./responseHandler');
 
 // Every music command must pass the same voice-session check before execution.
 const MUSIC_COMMANDS = new Set([
-    'autoplay', 'clear', 'filters', 'forcefix', 'join', 'jump', 'leave',
+    '247', 'autoplay', 'clear', 'filters', 'forcefix', 'join', 'jump', 'leave',
     'move', 'np', 'pause', 'play', 'queue', 'remove', 'resume', 'search',
     'seek', 'shuffle', 'skip', 'stop', 'trackinfo', 'volume', 'voteskip'
 ]);
