@@ -329,19 +329,19 @@ module.exports = {
             const position = isCurrentTrack ? 1 : Math.max(1, player.queue.length);
             const title = String(addedTrack?.info?.title || query).slice(0, 180);
             const trackUrl = addedTrack?.info?.uri;
-            const titleText = trackUrl && /^https?:\\/\\//i.test(trackUrl)
-                ? '[' + title.replace(/\\[/g, '(').replace(/\\]/g, ')') + '](' + trackUrl + ')'
+            const titleText = trackUrl && /^https?:\/\//i.test(trackUrl)
+                ? '[' + title.replace(/\[/g, '(').replace(/\]/g, ')') + '](' + trackUrl + ')'
                 : '**' + title + '**';
             const enqueued = new EmbedBuilder()
                 .setColor(config.embedColor || '#e11d2e')
                 .setTitle('Track Enqueued')
                 .setDescription(
-                    'Added ' + titleText + ' to the queue.\\n' +
+                    'Added ' + titleText + ' to the queue.\n' +
                     'Requested By <@' + interaction.user.id + '>, Duration: **' + duration + '**, Position **#' + position + '**'
                 )
                 .setFooter({ text: '! ꜱᴏɴɪᴄ 💤 • Music Request' });
             const thumbnail = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail;
-            if (thumbnail && /^https?:\\/\\//i.test(thumbnail)) enqueued.setThumbnail(thumbnail);
+            if (thumbnail && /^https?:\/\//i.test(thumbnail)) enqueued.setThumbnail(thumbnail);
             if (outputChannel?.send) {
                 await outputChannel.send({ embeds: [enqueued], allowedMentions: { users: [interaction.user.id] } });
             }
