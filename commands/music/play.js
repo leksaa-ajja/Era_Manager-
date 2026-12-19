@@ -7,7 +7,6 @@ const { checkVoiceChannel: checkVC } = require('../../utils/voiceChannelCheck.js
 const { getLavalinkManager } = require('../../lavalink.js');
 const { getLang } = require('../../utils/languageLoader');
 const { getEmoji } = require('../../UI/emojis/emoji');
-const { getMusicRequestSetup } = require('../../sqlite');
 const requesters = new Map();
 
 const data = new SlashCommandBuilder()
@@ -319,10 +318,7 @@ module.exports = {
                 );
             }
 
-            const setup = getMusicRequestSetup(interaction.guildId);
-            const outputChannel = (setup
-                ? await client.channels.fetch(setup.request_channel_id).catch(() => null)
-                : null) || interaction.channel;
+            const outputChannel = interaction.channel;
             const addedTrack = player.queue?.length ? player.queue[player.queue.length - 1] : (player.current || null);
             const durationMs = Number(addedTrack?.info?.length || 0);
             const duration = durationMs
@@ -333,8 +329,8 @@ module.exports = {
             const position = isCurrentTrack ? 1 : Math.max(1, player.queue.length);
             const title = String(addedTrack?.info?.title || query).slice(0, 180);
             const trackUrl = addedTrack?.info?.uri;
-            const titleText = trackUrl && /^https?:\/\//i.test(trackUrl)
-                ? '[' + title.replace(/\[/g, '(').replace(/\]/g, ')') + '](' + trackUrl + ')'
+            const titleText = trackUrl && /^https?:\\/\\//i.test(trackUrl)
+                ? '[' + title.replace(/\\[/g, '(').replace(/\\]/g, ')') + '](' + trackUrl + ')'
                 : '**' + title + '**';
             const enqueued = new EmbedBuilder()
                 .setColor(config.embedColor || '#e11d2e')
@@ -345,12 +341,12 @@ module.exports = {
                 )
                 .setFooter({ text: '! ꜱᴏɴɪᴄ 💤 • Music Request' });
             const thumbnail = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail;
-            if (thumbnail && /^https?:\/\//i.test(thumbnail)) enqueued.setThumbnail(thumbnail);
+            if (thumbnail && /^https?:\\/\\//i.test(thumbnail)) enqueued.setThumbnail(thumbnail);
             if (outputChannel?.send) {
                 await outputChannel.send({ embeds: [enqueued], allowedMentions: { users: [interaction.user.id] } });
             }
             await interaction.editReply({
-                content: setup ? 'Your track request was posted in <#' + setup.request_channel_id + '>.' : 'Track added to the queue.',
+                content: 'Track added to the queue.',
                 components: [],
                 embeds: []
             });
