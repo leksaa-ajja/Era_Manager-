@@ -84,8 +84,8 @@ module.exports = async (client, interaction) => {
         .setTitle(alreadyActive ? benefitName + ' already active' : benefitName + ' unlocked')
         .setDescription(
           icon('success') + ' ' + (alreadyActive ? 'Your **' + benefitName + '** is already active until' : 'You now have **' + benefitName + '** until') +
-          ' <t:' + expiry + ':F> (<t:' + expiry + ':R>).\\n\\n' +
-          detail + '\\n\\n' +
+          ' <t:' + expiry + ':F> (<t:' + expiry + ':R>).\n\n' +
+          detail + '\n\n' +
           '*When it runs out, return to the [Sonic Support server](https://discord.gg/8tWau9HSMU) and press **' +
           (accessType === 'no_prefix' ? 'Claim 3 weeks' : 'Claim Special Access') + '** again.*'
         )
