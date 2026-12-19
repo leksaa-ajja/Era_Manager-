@@ -7,6 +7,10 @@ async function ensure247Connection(client, guildId, options = {}) {
     if (reconnecting.has(key)) return false;
     reconnecting.add(key);
     try {
+        if (!client.riffy?.createConnection) {
+            console.warn(`[ 24/7 ] Riffy is not initialized yet for guild=${key}; startup retry will handle it.`);
+            return false;
+        }
         const settings = await get247Settings(key);
         if (!settings) return false;
 
