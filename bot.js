@@ -145,18 +145,43 @@ client.on("clientReady", async () => {
     client.riffy.init(client.user.id);
     }
 
-    // Restore every persisted 24/7 voice session after a process restart.
-    try {
-        const { restore247Connections } = require('./utils/247Voice');
-        await restore247Connections(client);
-        // Retry once after Lavalink has had time to finish initializing.
-        setTimeout(() => {
-            restore247Connections(client).catch(error => {
-                console.error('[ 24/7 ] Delayed startup restore failed:', error);
-            });
-        }, 5000);
-    } catch (error) {
-        console.error('[ 24/7 ] Startup restore failed:', error);
+    // Restore saved 24/7 sessions only after at least one Lavalink node is
+    // actually connected. Riffy can initialize before the remote node is ready.
+    const restoreSaved247Sessions = async () => {
+        try {
+            const { restore247Connections } = require('./utils/247Voice');
+            await restore247Connections(client);
+        } catch (error) {
+            console.error('[ 24/7 ] Startup restore failed:', error);
+        }
+    };
+
+    if (nodeManager && typeof nodeManager.waitForConnectedNode === 'function') {
+        console.log('[ 24/7 ] Waiting for Lavalink before restoring saved voice sessions...');
+        const nodeReady = await nodeManager.waitForConnectedNode(30000);
+        if (nodeReady || nodeManager.hasConnectedNodes()) {
+            await restoreSaved247Sessions();
+        } else {
+            console.warn('[ 24/7 ] Lavalink is not ready yet; saved sessions will restore automatically when a node connects.');
+            let restoreTimer;
+            const onNodeConnect = async () => {
+                if (!nodeManager.hasConnectedNodes()) return;
+                if (restoreTimer) clearInterval(restoreTimer);
+                nodeManager.riffy?.off?.('nodeConnect', onNodeConnect);
+                await restoreSaved247Sessions();
+            };
+            nodeManager.riffy?.on?.('nodeConnect', onNodeConnect);
+            restoreTimer = setInterval(() => {
+                if (!nodeManager.hasConnectedNodes()) return;
+                clearInterval(restoreTimer);
+                nodeManager.riffy?.off?.('nodeConnect', onNodeConnect);
+                restoreSaved247Sessions();
+            }, 2000);
+            restoreTimer.unref?.();
+        }
+    } else if (client.riffy) {
+        // Fallback for deployments without the custom node manager.
+        await restoreSaved247Sessions();
     }
 });
 client.config = config;
