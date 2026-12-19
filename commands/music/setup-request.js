@@ -41,7 +41,7 @@ function buildPanel(client, nowPlaying = null) {
       .addTextDisplayComponents(t => t.setContent(
         '### Now Playing\n**' + String(nowPlaying.title || 'Unknown Track').replace(/[\\*_~|]/g, '') + '**\nRequestor: **' + String(nowPlaying.requester || 'Unknown').replace(/[\\*_~|]/g, '') + '**\nSource: **' + String(nowPlaying.source || 'Unknown').replace(/[\\*_~|]/g, '') + '**'
       ));
-    if (nowPlaying.thumbnail && /^https?:\\/\\//i.test(nowPlaying.thumbnail)) {
+    if (nowPlaying.thumbnail && /^https?:\/\//i.test(nowPlaying.thumbnail)) {
       panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(item =>
         item.setURL(nowPlaying.thumbnail).setDescription(String(nowPlaying.title || 'Now Playing') + ' album artwork')
       ));
