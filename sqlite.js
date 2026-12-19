@@ -9,7 +9,7 @@ const databasePath = path.isAbsolute(configuredPath) ? configuredPath : path.joi
 fs.mkdirSync(path.dirname(databasePath), { recursive: true });
 
 const database = new DatabaseSync(databasePath);
-database.exec(\`
+database.exec(`
   PRAGMA journal_mode = WAL;
   PRAGMA synchronous = NORMAL;
   PRAGMA foreign_keys = ON;
@@ -20,7 +20,7 @@ database.exec(\`
     PRIMARY KEY (collection, document_id)
   );
   CREATE INDEX IF NOT EXISTS idx_documents_collection ON documents(collection);
-\`);
+`);
 
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -87,8 +87,8 @@ class SQLiteCollection {
     const original = row ? JSON.parse(row.data) : { ...query };
     const next = applyUpdate(original, update);
     next._id = next._id || row?.document_id || require('node:crypto').randomUUID();
-    database.prepare(\`INSERT INTO documents (collection, document_id, data) VALUES (?, ?, ?)
-      ON CONFLICT(collection, document_id) DO UPDATE SET data = excluded.data\`)
+    database.prepare(`INSERT INTO documents (collection, document_id, data) VALUES (?, ?, ?)
+      ON CONFLICT(collection, document_id) DO UPDATE SET data = excluded.data`)
       .run(this.name, String(next._id), JSON.stringify(next));
     return { acknowledged: true, matchedCount: row ? 1 : 0, modifiedCount: 1, upsertedId: row ? null : next._id };
   }
