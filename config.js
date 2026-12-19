@@ -6,7 +6,6 @@ module.exports = {
   TOKEN: process.env.DISCORD_TOKEN || "",
   language: process.env.LANGUAGE || "en",
   ownerID: process.env.OWNER_IDS ? process.env.OWNER_IDS.split(",") : [""],
-  mongodbUri: process.env.MONGODB_URI || "",
   spotifyClientId: process.env.SPOTIFY_CLIENT_ID || "",
   spotifyClientSecret: process.env.SPOTIFY_CLIENT_SECRET || "",
   setupFilePath: './commands/setup.json',
