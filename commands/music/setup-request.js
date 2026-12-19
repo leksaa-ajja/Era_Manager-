@@ -19,7 +19,7 @@ function makeButton(client, id, label, emojiKey, fallback, style = ButtonStyle.S
   return button;
 }
 
-function buildPanel(client) {
+function buildPanel(client, nowPlaying = null) {
   const icon = key => getEmoji(key, client) || '🎵';
   const button = (id, label, key, fallback, style) => makeButton(client, id, label, key, fallback, style);
 
@@ -32,6 +32,12 @@ function buildPanel(client) {
       '• Pasting links to individual songs or playlists\n' +
       '• Using any of the play commands (e.g. `/play`)\n\n' +
       'Use the controls below to manage the music player'
+    ))
+    .addSeparatorComponents(s => s)
+    .addTextDisplayComponents(t => t.setContent(
+      nowPlaying
+        ? '### Now Playing\\n**' + String(nowPlaying.title || 'Unknown Track').replace(/[\\*_~|]/g, '') + '**\\nRequested By: **' + String(nowPlaying.requester || 'Unknown').replace(/[\\*_~|]/g, '') + '**'
+        : '### Now Playing\\nNothing is playing right now.'
     ))
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent('### Playback Controls'))
@@ -110,7 +116,29 @@ async function restoreMusicPanels(client) {
   }
 }
 
+async function updateMusicPanelNowPlaying(client, guildId, track, requester) {
+  const saved = getMusicRequestSetup(guildId);
+  if (!saved) return false;
+  const channelId = saved.request_channel_id || saved.panel_channel_id;
+  const channel = await client.channels.fetch(channelId).catch(() => null);
+  if (!channel?.messages?.fetch) return false;
+  const message = saved.panel_message_id
+    ? await channel.messages.fetch(saved.panel_message_id).catch(() => null)
+    : null;
+  if (!message) return false;
+  const nowPlaying = track ? {
+    title: track.info?.title || 'Unknown Track',
+    requester: requester || track.info?.requester || 'Unknown'
+  } : null;
+  await message.edit({
+    components: [buildPanel(client, nowPlaying)],
+    flags: MessageFlags.IsComponentsV2
+  });
+  return true;
+}
+
 module.exports = {
+  updateMusicPanelNowPlaying,
   restoreMusicPanels,
   data,
   permissions: PermissionsBitField.Flags.ManageChannels,
