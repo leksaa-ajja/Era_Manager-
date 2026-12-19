@@ -322,8 +322,15 @@ module.exports = {
             const addedTrack = player.queue?.length ? player.queue[player.queue.length - 1] : (player.current || null);
             const durationMs = Number(addedTrack?.info?.length || 0);
             const duration = durationMs
-                ? [Math.floor(durationMs / 3600000), Math.floor((durationMs % 3600000) / 60000), Math.floor((durationMs % 60000) / 1000)]
-                    .filter((part, index) => part > 0 || index > 0).map(part => String(part).padStart(2, '0')).join(':')
+                ? (() => {
+                    const totalSeconds = Math.floor(durationMs / 1000);
+                    const hours = Math.floor(totalSeconds / 3600);
+                    const minutes = Math.floor((totalSeconds % 3600) / 60);
+                    const seconds = totalSeconds % 60;
+                    return hours > 0
+                        ? hours + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0')
+                        : minutes + ':' + String(seconds).padStart(2, '0');
+                })()
                 : 'Unknown';
             const isCurrentTrack = Boolean(addedTrack?.info?.uri && player.current?.info?.uri === addedTrack.info.uri);
             const position = isCurrentTrack ? 1 : Math.max(1, player.queue.length);
