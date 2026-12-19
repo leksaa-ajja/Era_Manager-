@@ -333,8 +333,8 @@ module.exports = {
             const position = isCurrentTrack ? 1 : Math.max(1, player.queue.length);
             const title = String(addedTrack?.info?.title || query).slice(0, 180);
             const trackUrl = addedTrack?.info?.uri;
-            const titleText = trackUrl && /^https?:\\/\\//i.test(trackUrl)
-                ? '[' + title.replace(/\\[/g, '(').replace(/\\]/g, ')') + '](' + trackUrl + ')'
+            const titleText = trackUrl && /^https?:\/\//i.test(trackUrl)
+                ? '[' + title.replace(/\[/g, '(').replace(/\]/g, ')') + '](' + trackUrl + ')'
                 : '**' + title + '**';
             const enqueued = new EmbedBuilder()
                 .setColor(config.embedColor || '#e11d2e')
