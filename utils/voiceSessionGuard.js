@@ -23,11 +23,13 @@ function buildVoiceSessionMismatch(client, interaction) {
     const botUserId = client.user?.id;
     const botVoiceState = botUserId ? guild?.voiceStates?.cache?.get(botUserId) : null;
     const botMember = botUserId ? guild?.members?.cache?.get(botUserId) : guild?.members?.me;
+    // Riffy owns the active playback session; prefer its channel over a
+    // potentially stale Discord voice-state cache during gateway updates.
     const botVoiceChannelId =
+        (player && !player.destroyed ? player.voiceChannel : null) ||
         botVoiceState?.channelId ||
         botMember?.voice?.channelId ||
         guild?.members?.me?.voice?.channelId ||
-        (player && !player.destroyed ? player.voiceChannel : null) ||
         null;
 
     // No active bot voice session means there is no mismatch to report.
