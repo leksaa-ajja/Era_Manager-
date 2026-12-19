@@ -439,15 +439,29 @@ async function initializePlayer(client) {
         }
 
         const channel = client.channels.cache.get(player.textChannel);
+        const guildId = player.guildId;
+        const trackUri = track.info.uri;
+        const requester = requesters.get(trackUri) || track.info.requester || 'Unknown';
+
+        // Update the saved permanent panel immediately; it must not depend on
+        // the playback text channel being present in the client's cache.
+        if (getMusicRequestSetup(guildId)) {
+            try {
+                const { updateMusicPanelNowPlaying } = require('./commands/music/setup-request');
+                const updated = await updateMusicPanelNowPlaying(client, guildId, track, requester);
+                if (!updated) {
+                    console.warn('[ MUSIC PANEL ] Now Playing update skipped: saved panel message/channel could not be fetched for guild ' + guildId);
+                }
+            } catch (panelError) {
+                console.error('[ MUSIC PANEL ] Could not update Now Playing details:', panelError?.message || panelError);
+            }
+        }
+
         if (!channel) {
             const lang = getLangSync();
             console.error(`[ LAVALINK ] ${lang.console?.player?.channelNotFound?.replace('{guildId}', player.guildId) || `Channel not found for guild ${player.guildId}`}`);
             return;
         }
-
-        const guildId = player.guildId;
-        const trackUri = track.info.uri;
-        const requester = requesters.get(trackUri);
         const lang = await getLang(guildId).catch(() => {
             const langSync = getLangSync();
             console.error(`[ PLAYER ] Failed to load language for guild ${guildId}, using default: ${langSync.console ? 'loaded' : 'failed'}`);
@@ -486,14 +500,7 @@ async function initializePlayer(client) {
         // A persistent control panel is already installed by /setup request.
         // Do not create a second, temporary now-playing control panel for each track.
         if (getMusicRequestSetup(guildId)) {
-            // Update the existing permanent control-panel message in place.
             // Never send a second Now Playing/player panel into the music channel.
-            try {
-                const { updateMusicPanelNowPlaying } = require('./commands/music/setup-request');
-                await updateMusicPanelNowPlaying(client, guildId, track, requester);
-            } catch (panelError) {
-                console.error('[ MUSIC PANEL ] Could not update Now Playing details:', panelError?.message || panelError);
-            }
             await cleanupPreviousTrackMessages(channel, guildId);
             guildTrackMessages.delete(guildId);
             nowPlayingMessages.delete(guildId);
