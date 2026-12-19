@@ -649,6 +649,14 @@ async function initializePlayer(client) {
             const hasNextTrack = player.queue.length > 0 || player.loop === "queue" || player.loop === "track" || settings?.autoplay;
             
             if (!hasNextTrack) {
+                if (getMusicRequestSetup(guildId)) {
+                    try {
+                        const { updateMusicPanelNowPlaying } = require('./commands/music/setup-request');
+                        await updateMusicPanelNowPlaying(client, guildId, null, null);
+                    } catch (panelError) {
+                        console.error('[ MUSIC PANEL ] Could not clear Now Playing details:', panelError?.message || panelError);
+                    }
+                }
                 await cleanupTrackMessages(client, player);
             } else {
                 clearTrackMediaCache(guildId);
