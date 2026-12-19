@@ -8,7 +8,6 @@
     "discord.js": "^14.25.1",
     "dotenv": "^16.4.7",
     "express": "^4.19.2",
-    "mongodb": "^6.12.0",
     "node-fetch": "^2.7.0",
     "riffy": "^1.0.12",
     "spotify-url-info": "^3.2.18",
