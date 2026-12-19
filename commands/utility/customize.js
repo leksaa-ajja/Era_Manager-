@@ -5,6 +5,7 @@ const {
   StringSelectMenuOptionBuilder
 } = require('discord.js');
 const { getEmoji, getButtonEmoji } = require('../../UI/emojis/emoji');
+const { getClaimAccess } = require('../../sqlite');
 
 const data = new SlashCommandBuilder()
   .setName('customize')
@@ -170,6 +171,9 @@ module.exports = {
   data,
   run: async (c,i) => {
     if (!i.inGuild()) return reply(i,'Server Only',['Use this command inside a server.']);
+    if (!getClaimAccess(i.user.id, 'special')) {
+      return reply(i,'Special Access Required',['The **/customize** command is reserved for users with an active Special Access claim.','Claim Special Access from the Sonic 💤 access panel to unlock it.']);
+    }
     return i.reply({ components: [panel(i.guildId)], flags: MessageFlags.IsComponentsV2 });
   },
   handleComponent: async (c,i) => {
@@ -179,6 +183,10 @@ module.exports = {
     const isMainControl = (i.isButton() || isModal) &&
       (i.customId.startsWith('era_customize:') || i.customId.startsWith('era_customize_modal:'));
     if (!isMainControl && !isStyleSelect && !isStyleButton) return false;
+    if (!getClaimAccess(i.user.id, 'special')) {
+      if (!i.replied && !i.deferred) await i.reply({ content: 'This customization feature requires an active Special Access claim. Claim it from the Sonic 💤 access panel.', flags: MessageFlags.Ephemeral });
+      return true;
+    }
 
     const parts = i.customId.split(':');
     const main = isMainControl;
