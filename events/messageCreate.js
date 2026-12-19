@@ -242,7 +242,7 @@ module.exports = async (client, message) => {
         }
 
         const interaction = createMessageInteraction(client, message, command, tokenize(content).slice(1));
-        const voiceMismatch = buildVoiceSessionMismatch(client, interaction);
+        const voiceMismatch = await buildVoiceSessionMismatch(client, interaction);
         if (voiceMismatch) return interaction.reply(voiceMismatch);
         await command.run(client, interaction);
     } catch (error) {
