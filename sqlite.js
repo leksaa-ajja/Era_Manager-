@@ -1,0 +1,136 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+
+// SQLite is local, persistent storage. Override SQLITE_PATH if the host uses
+// a dedicated persistent-volume mount.
+const configuredPath = process.env.SQLITE_PATH || path.join(__dirname, 'storage', 'sonic.sqlite');
+const databasePath = path.isAbsolute(configuredPath) ? configuredPath : path.join(__dirname, configuredPath);
+fs.mkdirSync(path.dirname(databasePath), { recursive: true });
+
+const database = new DatabaseSync(databasePath);
+database.exec(\`
+  PRAGMA journal_mode = WAL;
+  PRAGMA synchronous = NORMAL;
+  PRAGMA foreign_keys = ON;
+  CREATE TABLE IF NOT EXISTS documents (
+    collection TEXT NOT NULL,
+    document_id TEXT NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (collection, document_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_documents_collection ON documents(collection);
+\`);
+
+function clone(value) {
+  return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+}
+function matches(document, query = {}) {
+  return Object.entries(query).every(([key, expected]) => {
+    const actual = document?.[key];
+    if (expected && typeof expected === 'object' && !Array.isArray(expected)) {
+      if ('$in' in expected) return expected.$in.includes(actual);
+      if ('$ne' in expected) return actual !== expected.$ne;
+    }
+    return actual === expected;
+  });
+}
+function applyUpdate(document, update = {}) {
+  const next = clone(document) || {};
+  if (!Object.keys(update).some(key => key.startsWith('$'))) {
+    return { ...next, ...clone(update) };
+  }
+  for (const [key, value] of Object.entries(update.$set || {})) next[key] = clone(value);
+  for (const [key, value] of Object.entries(update.$push || {})) {
+    if (!Array.isArray(next[key])) next[key] = [];
+    if (value && typeof value === 'object' && Array.isArray(value.$each)) next[key].push(...clone(value.$each));
+    else next[key].push(clone(value));
+  }
+  for (const [key, value] of Object.entries(update.$pull || {})) {
+    if (!Array.isArray(next[key])) continue;
+    next[key] = next[key].filter(item => {
+      if (value && typeof value === 'object' && !Array.isArray(value)) return !matches(item, value);
+      return item !== value;
+    });
+  }
+  for (const [key, value] of Object.entries(update.$inc || {})) next[key] = (Number(next[key]) || 0) + Number(value);
+  for (const key of Object.keys(update.$unset || {})) delete next[key];
+  return next;
+}
+class SQLiteCollection {
+  constructor(name) { this.name = name; }
+  async findOne(query = {}) {
+    const rows = database.prepare('SELECT data FROM documents WHERE collection = ?').all(this.name);
+    for (const row of rows) {
+      const document = JSON.parse(row.data);
+      if (matches(document, query)) return clone(document);
+    }
+    return null;
+  }
+  find(query = {}) {
+    return {
+      toArray: async () => database.prepare('SELECT data FROM documents WHERE collection = ?')
+        .all(this.name).map(row => JSON.parse(row.data)).filter(doc => matches(doc, query)).map(clone)
+    };
+  }
+  async insertOne(document) {
+    const value = clone(document);
+    value._id = value._id || require('node:crypto').randomUUID();
+    database.prepare('INSERT INTO documents (collection, document_id, data) VALUES (?, ?, ?)')
+      .run(this.name, String(value._id), JSON.stringify(value));
+    return { acknowledged: true, insertedId: value._id };
+  }
+  async updateOne(query, update, options = {}) {
+    const rows = database.prepare('SELECT document_id, data FROM documents WHERE collection = ?').all(this.name);
+    const row = rows.find(item => matches(JSON.parse(item.data), query));
+    if (!row && !options.upsert) return { acknowledged: true, matchedCount: 0, modifiedCount: 0 };
+    const original = row ? JSON.parse(row.data) : { ...query };
+    const next = applyUpdate(original, update);
+    next._id = next._id || row?.document_id || require('node:crypto').randomUUID();
+    database.prepare(\`INSERT INTO documents (collection, document_id, data) VALUES (?, ?, ?)
+      ON CONFLICT(collection, document_id) DO UPDATE SET data = excluded.data\`)
+      .run(this.name, String(next._id), JSON.stringify(next));
+    return { acknowledged: true, matchedCount: row ? 1 : 0, modifiedCount: 1, upsertedId: row ? null : next._id };
+  }
+  async deleteOne(query = {}) {
+    const rows = database.prepare('SELECT document_id, data FROM documents WHERE collection = ?').all(this.name);
+    const row = rows.find(item => matches(JSON.parse(item.data), query));
+    if (!row) return { acknowledged: true, deletedCount: 0 };
+    database.prepare('DELETE FROM documents WHERE collection = ? AND document_id = ?').run(this.name, row.document_id);
+    return { acknowledged: true, deletedCount: 1 };
+  }
+}
+
+const playlistCollection = new SQLiteCollection('playlists');
+const autoplayCollection = new SQLiteCollection('guild_settings');
+const languageCollection = new SQLiteCollection('guild_settings');
+const prefixUserCollection = new SQLiteCollection('prefix_users');
+
+function getLanguageCollection() { return languageCollection; }
+async function connectToDatabase() {
+  database.prepare('SELECT 1').get();
+  return true;
+}
+async function setAutoplaySetting(guildId, key, value) {
+  await autoplayCollection.updateOne({ guildId }, { $set: { guildId, [key]: value } }, { upsert: true });
+  return { persisted: true };
+}
+async function getAutoplaySettings(guildId) {
+  return (await autoplayCollection.findOne({ guildId })) || {};
+}
+async function grantPrefixUser(guildId, userId) {
+  await prefixUserCollection.updateOne({ guildId, userId }, {
+    $set: { guildId, userId, grantedAt: new Date().toISOString() }
+  }, { upsert: true });
+  return { persisted: true };
+}
+async function hasPrefixAccess(guildId, userId) {
+  return Boolean(await prefixUserCollection.findOne({ guildId, userId }));
+}
+function closeDatabase() { database.close(); }
+
+module.exports = {
+  connectToDatabase, playlistCollection, autoplayCollection,
+  getLanguageCollection, setAutoplaySetting, getAutoplaySettings,
+  grantPrefixUser, hasPrefixAccess, closeDatabase, databasePath
+};
