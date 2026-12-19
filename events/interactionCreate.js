@@ -1,5 +1,6 @@
 const config = require("../config.js");
-const { InteractionType, MessageFlags } = require('discord.js');
+const { InteractionType, MessageFlags, EmbedBuilder } = require('discord.js');
+const { getEmoji } = require('../UI/emojis/emoji');
 const path = require("path");
 const colors = require('../UI/colors/colors');
 const { getLang, getLangSync } = require('../utils/languageLoader.js');
@@ -69,17 +70,28 @@ module.exports = async (client, interaction) => {
     if (interaction.isButton() && interaction.customId.startsWith('sonic_claim:')) {
       const accessType = interaction.customId.split(':')[1];
       if (!['no_prefix', 'special'].includes(accessType)) return;
-      const benefitName = accessType === 'no_prefix' ? 'No-Prefix Access' : 'Special Access';
+      const benefitName = accessType === 'no_prefix' ? 'No-Prefix' : 'Special Access';
       const current = getClaimAccess(interaction.user.id, accessType);
-      if (current) {
-        const expiry = Math.floor(Number(current.expires_at) / 1000);
-        return interaction.reply({ content: 'Your **' + benefitName + '** is already active until <t:' + expiry + ':F> (<t:' + expiry + ':R>).', flags: MessageFlags.Ephemeral });
-      }
-      const result = claimAccess(interaction.user.id, accessType);
-      const expiry = Math.floor(Number(result.record.expires_at) / 1000);
-      const response = 'Your **' + benefitName + '** is now active for 3 weeks, until <t:' + expiry + ':F> (<t:' + expiry + ':R>). ' + (accessType === 'no_prefix' ? 'You can now run supported commands without typing the ? prefix.' : 'Your Special Access claim has been saved in SQLite.');
-      await interaction.reply({ content: response, flags: MessageFlags.Ephemeral });
-      await interaction.user.send({ content: '## ! ꜱᴏɴɪᴄ 💤 — Access confirmed\n' + response }).catch(() => {});
+      const record = current || claimAccess(interaction.user.id, accessType).record;
+      const expiry = Math.floor(Number(record.expires_at) / 1000);
+      const icon = key => getEmoji(key, client) || '';
+      const alreadyActive = Boolean(current);
+      const detail = accessType === 'no_prefix'
+        ? 'Try it in any server - type `play your favourite song` and skip the dot.'
+        : 'Premium-only commands and customization are now available on your account.';
+      const embed = new EmbedBuilder()
+        .setColor('#e11d2e')
+        .setTitle(alreadyActive ? benefitName + ' already active' : benefitName + ' unlocked')
+        .setDescription(
+          icon('success') + ' ' + (alreadyActive ? 'Your **' + benefitName + '** is already active until' : 'You now have **' + benefitName + '** until') +
+          ' <t:' + expiry + ':F> (<t:' + expiry + ':R>).\\n\\n' +
+          detail + '\\n\\n' +
+          '*When it runs out, return to the [Sonic Support server](https://discord.gg/8tWau9HSMU) and press **' +
+          (accessType === 'no_prefix' ? 'Claim 3 weeks' : 'Claim Special Access') + '** again.*'
+        )
+        .setFooter({ text: '! ꜱᴏɴɪᴄ 💤 • Access confirmation' });
+      await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+      if (!alreadyActive) await interaction.user.send({ embeds: [embed] }).catch(() => {});
       return;
     }
     if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith('forcefix:')) {
