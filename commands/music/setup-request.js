@@ -14,7 +14,7 @@ function makeButton(client, id, label, emoji, style = ButtonStyle.Secondary) {
   return button;
 }
 
-function buildPanel(client) {
+function buildPanel(client, requestChannelId) {
   const icon = key => getEmoji(key, client) || '🎵';
   const container = new ContainerBuilder()
     .addTextDisplayComponents(t => t.setContent('## ' + icon('music') + ' Control Panel'))
