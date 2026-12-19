@@ -40,7 +40,7 @@ module.exports = async (client, interaction) => {
       }
 
   
-      const voiceMismatch = buildVoiceSessionMismatch(client, interaction);
+      const voiceMismatch = await buildVoiceSessionMismatch(client, interaction);
       if (voiceMismatch) return interaction.reply(voiceMismatch);
 
       try {
