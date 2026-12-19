@@ -23,7 +23,7 @@
     <img src="https://img.shields.io/badge/Lavalink-v4-FF6B6B?style=for-the-badge&logo=soundcloud&logoColor=white" alt="Lavalink v4" />
   </a>
   <a href="#">
-    <img src="https://img.shields.io/badge/MongoDB-7.0+-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
+    <img src="https://img.shields.io/badge/SQLite-7.0+-47A248?style=for-the-badge&logo=SQLite&logoColor=white" alt="SQLite" />
   </a>
 </p>
 
@@ -116,7 +116,7 @@
       <ul>
         <li>⚡ <b>Slash Commands</b> — Full Discord Interactions API</li>
         <li>🔄 <b>Multi-Node Lavalink</b> — Automatic failover & reconnect</li>
-        <li>📦 <b>MongoDB Backend</b> — Persistent storage for all data</li>
+        <li>📦 <b>SQLite Backend</b> — Persistent storage for all data</li>
         <li>🎯 <b>Graceful Degradation</b> — Fallback rendering on errors</li>
         <li>🧹 <b>Auto-Cleanup</b> — Old messages removed automatically</li>
         <li>💾 <b>Low Memory Mode</b> — Reduced resource usage option</li>
@@ -147,7 +147,7 @@
 | Requirement | Version | Link |
 |-------------|---------|------|
 | **Node.js** | v18+ | [Download](https://nodejs.org/) |
-| **MongoDB** | 7.0+ | [Atlas (Free)](https://www.mongodb.com/atlas) |
+| **SQLite** | 7.0+ | [Atlas (Free)](https://www.SQLite.com/atlas) |
 | **Lavalink** | v4 | [Setup Guide](https://github.com/lavalink-devs/Lavalink) |
 | **Spotify App** | — | [Dashboard](https://developer.spotify.com/dashboard) |
 
@@ -179,7 +179,7 @@ Edit your `.env` file with real values:
 # Required
 DISCORD_TOKEN=your_bot_token_here
 OWNER_IDS=your_discord_user_id
-MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/
+SQLite_URI=SQLite+srv://user:pass@cluster.SQLite.net/
 
 # Optional — Spotify Support
 SPOTIFY_CLIENT_ID=your_spotify_client_id
@@ -302,7 +302,7 @@ Rina-Music/
 ├── 📄 config.js                      # Environment-based configuration (safe to commit)
 ├── 📄 index.js                       # Entry point
 ├── 📄 lavalink.js                    # Multi-node Lavalink manager with failover
-├── 📄 mongodb.js                     # Database connection & collection handlers
+├── 📄 SQLite.js                     # Database connection & collection handlers
 ├── 📄 player.js                      # Music engine — events, UI, controls, cards
 │
 ├── 📁 commands/
