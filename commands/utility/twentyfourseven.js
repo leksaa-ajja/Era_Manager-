@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getEmoji } = require('../../UI/emojis/emoji');
-const { setAutoplaySetting, getAutoplaySettings } = require('../../mongodb.js');
+const { setAutoplaySetting, getAutoplaySettings } = require('../../sqlite.js');
 const { handleCommandError, safeDeferReply, buildPaleCard } = require('../../utils/responseHandler.js');
 
 const data = new SlashCommandBuilder()
