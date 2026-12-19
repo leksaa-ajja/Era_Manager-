@@ -2,6 +2,7 @@ const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getEmoji } = require('../../UI/emojis/emoji');
 const { cleanupTrackMessages } = require('../../player');
 const { setAutoplaySetting } = require('../../sqlite');
+const { buildVoiceSessionMismatch } = require('../../utils/voiceSessionGuard');
 const { safeDeferReply, buildPaleCard, handleCommandError } = require('../../utils/responseHandler');
 
 const data = new SlashCommandBuilder()
@@ -12,6 +13,11 @@ module.exports = {
     data,
     run: async (client, interaction) => {
         try {
+            // Fail closed before deferring or touching the player. A user in a
+            // different (or no) voice channel must never disconnect this session.
+            const voiceMismatch = buildVoiceSessionMismatch(client, interaction);
+            if (voiceMismatch) return interaction.reply(voiceMismatch);
+
             const deferred = await safeDeferReply(interaction);
             if (!deferred && !interaction.deferred && !interaction.replied) return;
 
