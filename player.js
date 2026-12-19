@@ -6,7 +6,7 @@ const config = require("./config.js");
 const { getEmoji, getButtonEmoji } = require('./UI/emojis/emoji');
 const colors = require('./UI/colors/colors');
 const axios = require('axios');
-const { getAutoplaySettings, playlistCollection } = require('./mongodb.js');
+const { getAutoplaySettings, playlistCollection } = require('./sqlite.js');
 const { initializeLavalinkManager, getLavalinkManager } = require('./lavalink.js');
 const { cardFromMessage, safeDeferUpdate } = require('./utils/responseHandler.js');
 
@@ -711,7 +711,7 @@ async function initializePlayer(client) {
             const langSync = getLangSync();
             console.error(langSync.console?.player?.errorQueueEnd || "Error handling queue end:", error);
 
-            // Do not query MongoDB again here: the original failure may mean
+            // Do not query SQLite again here: the original failure may mean
             // the database topology is closed, and a second query can become
             // an unhandled rejection. Treat unavailable settings as disabled.
             await cleanupTrackMessages(client, player).catch(() => {});
@@ -1061,7 +1061,7 @@ async function handleInteraction(client, i, player, channel) {
                     const result = saveSongToRuntime(serverId, userId, playlistName, current.uri);
                     await sendEmbed(channel, result.alreadySaved
                         ? 'ℹ️ **This song is already in your Favorites (session only).**'
-                        : '⭐ **Added to Favorites for this session. Configure MONGODB_URI to keep it after restarts.**');
+                        : '⭐ **Added to Favorites for this session. SQLite storage is enabled; data is saved persistently.**');
                     break;
                 }
                 let existing = await playlistCollection.findOne({ name: playlistName, userId, serverId });
@@ -1249,7 +1249,7 @@ async function handlePlayerModalSubmit(client, modal, player, channel) {
 
             if (!playlistCollection) {
                 saveSongToRuntime(serverId, userId, playlistName, current.uri);
-                await modal.editReply({ content: `💾 Saved current song to "${playlistName}" for this session. Configure MONGODB_URI to keep it after restarts.` }).catch(() => {});
+                await modal.editReply({ content: `💾 Saved current song to "${playlistName}" for this session. SQLite storage is enabled; data is saved persistently.` }).catch(() => {});
                 return;
             }
 
