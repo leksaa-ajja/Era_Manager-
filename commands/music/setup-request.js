@@ -10,57 +10,70 @@ const data = new SlashCommandBuilder()
     subcommand.setName('request').setDescription('Set up the single-channel music request and control panel')
   );
 
-function makeButton(client, id, label, emoji, style = ButtonStyle.Secondary) {
-  const button = new ButtonBuilder().setCustomId('sonic_music:' + id).setLabel(label).setStyle(style);
-  const parsed = getButtonEmoji(emoji, client);
+function makeButton(client, id, label, emojiKey, fallback, style = ButtonStyle.Secondary) {
+  const button = new ButtonBuilder().setCustomId('sonic_music:' + id).setStyle(style);
+  if (label) button.setLabel(label);
+  const parsed = getButtonEmoji(emojiKey, client);
   if (parsed) button.setEmoji(parsed);
+  else if (fallback) button.setEmoji(fallback);
   return button;
 }
 
 function buildPanel(client) {
   const icon = key => getEmoji(key, client) || '🎵';
-  return new ContainerBuilder()
-    .addTextDisplayComponents(t => t.setContent('## ' + icon('music') + ' Control Panel'))
+  const button = (id, label, key, fallback, style) => makeButton(client, id, label, key, fallback, style);
+
+  const panel = new ContainerBuilder()
+    .addTextDisplayComponents(t => t.setContent('## Control Panel'))
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent(
-      'Request songs in this channel using a song name, link, or any play command.\n' +
-      'Use the controls below in this same channel to manage Sonic’s music player.'
+      'You can add songs by:\n' +
+      '• Searching for a track by name\n' +
+      '• Pasting links to individual songs or playlists\n' +
+      '• Using any of the play commands (e.g. `/play`)\n\n' +
+      'Use the controls below to manage the music player'
     ))
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent('### Playback Controls'))
     .addActionRowComponents(new ActionRowBuilder().addComponents(
-      makeButton(client, 'back', 'Back 10s', 'rewind'),
-      makeButton(client, 'previous', 'Previous', 'previous'),
-      makeButton(client, 'pause', 'Pause / Resume', 'pause'),
-      makeButton(client, 'skip', 'Skip', 'skip'),
-      makeButton(client, 'forward', 'Forward 10s', 'forward')
+      button('back', null, 'back', '⏪'),
+      button('previous', null, 'back', '⏮️'),
+      button('pause', null, 'pause', '⏯️'),
+      button('skip', null, 'next', '⏭️'),
+      button('forward', null, 'next', '⏩')
     ))
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent('### Queue Controls'))
     .addActionRowComponents(new ActionRowBuilder().addComponents(
-      makeButton(client, 'queue', 'Queue', 'queue'),
-      makeButton(client, 'shuffle', 'Shuffle', 'shuffle'),
-      makeButton(client, 'clear', 'Clear', 'delete'),
-      makeButton(client, 'loop', 'Loop', 'loop'),
-      makeButton(client, 'add', 'Add Song', 'play')
+      button('queue', null, 'queue', '📜'),
+      button('shuffle', null, 'shuffle', '🔀'),
+      button('clear', null, 'stop', '🗑️'),
+      button('loop', null, 'shuffle', '🔁'),
+      button('add', null, 'voice', '🎤')
     ))
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent('### Volume Controls'))
     .addActionRowComponents(new ActionRowBuilder().addComponents(
-      makeButton(client, 'mute', 'Mute', 'mute'),
-      makeButton(client, 'volume_down', 'Volume -', 'volumeDown'),
-      makeButton(client, 'volume_reset', 'Reset', 'reset'),
-      makeButton(client, 'volume_up', 'Volume +', 'volumeUp'),
-      makeButton(client, 'max_volume', 'Max', 'volume')
+      button('mute', null, 'mute', '🔇'),
+      button('volume_down', null, 'mute', '🔉'),
+      button('volume_reset', null, 'settings', '🔄'),
+      button('volume_up', null, 'volume', '🔊'),
+      button('max_volume', null, 'volume', '📢')
     ))
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent('### Other Controls'))
     .addActionRowComponents(new ActionRowBuilder().addComponents(
-      makeButton(client, 'join', 'Join / Move', 'play', ButtonStyle.Success),
-      makeButton(client, 'stop', 'Stop', 'stop', ButtonStyle.Danger),
-      makeButton(client, 'favorite', 'Add to Favorites', 'welcome'),
-      makeButton(client, 'filters', 'Filter Mixer', 'settings')
-    ));
+      button('join', 'Join/Move', 'play', '▶️', ButtonStyle.Success),
+      button('stop', 'Stop', 'stop', '⏹️', ButtonStyle.Secondary)
+    ))
+    .addActionRowComponents(new ActionRowBuilder().addComponents(
+      button('favorite', 'Add to Favorites', 'welcome', '❤️'),
+      button('filters', 'Filter Mixer', 'settings', '🎚️')
+    ))
+    .addSeparatorComponents(s => s)
+    .addTextDisplayComponents(t => t.setContent('Your music, your space · Open Web Player ↗'));
+
+  return panel;
 }
 
 async function restoreMusicPanels(client) {
@@ -80,6 +93,8 @@ async function restoreMusicPanels(client) {
       if (!message) {
         message = await channel.send({ components: [buildPanel(client)], flags: MessageFlags.IsComponentsV2 });
         console.log('[ MUSIC PANEL ] Persistent single-channel control panel restored in ' + channel.id);
+      } else {
+        await message.edit({ components: [buildPanel(client)], flags: MessageFlags.IsComponentsV2 });
       }
       saveMusicRequestSetup(guild.id, {
         categoryId: saved.category_id || guild.id,
@@ -131,7 +146,6 @@ module.exports = {
     } else {
       await channel.setTopic('🎶 Sonic Music Hub — request songs and control playback in this same channel. Use /play or your prefix play command, then use the persistent controls below.').catch(() => {});
     }
-    // Remove the old MUSIC category nesting so the setup remains a single standalone channel.
     if (channel.parentId) await channel.setParent(null, { reason: 'Sonic single-channel music setup' }).catch(() => {});
 
     let panelMessage = null;
