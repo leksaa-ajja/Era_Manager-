@@ -6,7 +6,7 @@ const colors = require('../UI/colors/colors');
 const { getLang, getLangSync } = require('../utils/languageLoader.js');
 const { safeDeferUpdate } = require('../utils/responseHandler');
 const { buildVoiceSessionMismatch } = require('../utils/voiceSessionGuard');
-const { claimAccess, getClaimAccess } = require('../sqlite');
+const { claimAccess, getClaimAccess, getMusicRequestSetup } = require('../sqlite');
 
 module.exports = async (client, interaction) => {
   try {
@@ -67,6 +67,116 @@ module.exports = async (client, interaction) => {
     }
 
    
+    if (interaction.isButton() && interaction.customId.startsWith('sonic_music:')) {
+      const setup = getMusicRequestSetup(interaction.guildId);
+      if (!setup || interaction.channelId !== setup.panel_channel_id) {
+        return interaction.reply({ content: 'This Sonic control panel is not configured here. Ask an administrator to run /setup-request.', flags: MessageFlags.Ephemeral });
+      }
+      const action = interaction.customId.split(':')[1];
+      const player = client.riffy?.players?.get(interaction.guildId);
+      const voiceMismatch = await buildVoiceSessionMismatch(client, interaction);
+      if (voiceMismatch) return interaction.reply({ ...voiceMismatch, flags: MessageFlags.Ephemeral });
+      if (action === 'join') {
+        const voiceChannel = interaction.member?.voice?.channel;
+        if (!voiceChannel) return interaction.reply({ content: 'Join a voice channel first, then press Join / Move.', flags: MessageFlags.Ephemeral });
+        if (player && !player.destroyed) {
+          player.setVoiceChannel?.(voiceChannel.id);
+        } else {
+          client.riffy.createConnection({ guildId: interaction.guildId, voiceChannel: voiceChannel.id, textChannel: setup.request_channel_id, deaf: true });
+        }
+        return interaction.reply({ content: 'Joined ' + voiceChannel + '.', flags: MessageFlags.Ephemeral });
+      }
+      if (!player || player.destroyed) {
+        return interaction.reply({ content: 'No active music player. Add a song in <#' + setup.request_channel_id + '> first.', flags: MessageFlags.Ephemeral });
+      }
+      await interaction.deferUpdate();
+      const notify = content => interaction.followUp({ content, flags: MessageFlags.Ephemeral }).catch(() => {});
+      try {
+        switch (action) {
+          case 'pause':
+            await player.pause(!player.paused);
+            await notify(player.paused ? 'Playback paused.' : 'Playback resumed.');
+            break;
+          case 'skip':
+            player.stop();
+            await notify('Skipped the current track.');
+            break;
+          case 'back':
+            await player.seek(Math.max(0, Number(player.position || 0) - 10000));
+            await notify('Moved back 10 seconds.');
+            break;
+          case 'forward':
+            await player.seek(Math.min(Number(player.current?.info?.length || 0), Number(player.position || 0) + 10000));
+            await notify('Moved forward 10 seconds.');
+            break;
+          case 'previous':
+            await player.seek(0);
+            await notify('Restarted the current track.');
+            break;
+          case 'queue': {
+            const items = (player.queue || []).slice(0, 10).map((track, index) => (index + 1) + '. ' + (track.info?.title || 'Unknown track'));
+            await notify('**Up Next**\\n' + (items.join('\\n') || 'Queue is empty.'));
+            break;
+          }
+          case 'shuffle':
+            if ((player.queue?.length || 0) < 2) return notify('Add at least two tracks before shuffling.');
+            player.queue.shuffle();
+            await notify('Queue shuffled.');
+            break;
+          case 'clear':
+            player.queue.clear();
+            await notify('Upcoming queue cleared.');
+            break;
+          case 'loop': {
+            const next = player.loop && player.loop !== 'none' ? 'none' : 'track';
+            player.setLoop(next);
+            await notify(next === 'none' ? 'Loop disabled.' : 'Track loop enabled.');
+            break;
+          }
+          case 'mute':
+            player.setVolume(0);
+            await notify('Volume muted.');
+            break;
+          case 'volume_down':
+            player.setVolume(Math.max(0, Number(player.volume || 100) - 10));
+            await notify('Volume: ' + player.volume + '%');
+            break;
+          case 'volume_reset':
+            player.setVolume(100);
+            await notify('Volume reset to 100%.');
+            break;
+          case 'volume_up':
+            player.setVolume(Math.min(100, Number(player.volume || 100) + 10));
+            await notify('Volume: ' + player.volume + '%');
+            break;
+          case 'max_volume':
+            player.setVolume(100);
+            await notify('Volume set to 100%.');
+            break;
+          case 'stop':
+            player.queue.clear();
+            player.stop();
+            await notify('Playback stopped and the queue cleared.');
+            break;
+          case 'add':
+            await notify('Use /play or ?play in <#' + setup.request_channel_id + '> to add a song.');
+            break;
+          case 'favorite':
+            await notify('Use the Favorite control on the active player card to save the current track.');
+            break;
+          case 'filters':
+            await notify('Use the Filter Mixer command or the audio filter controls on the player card.');
+            break;
+          default:
+            await notify('Unknown music control.');
+        }
+      } catch (error) {
+        console.error('[ MUSIC PANEL ] Control failed:', error);
+        await notify('That control could not be applied. Please try again.');
+      }
+      return;
+    }
+
     if (interaction.isButton() && interaction.customId.startsWith('sonic_claim:')) {
       const accessType = interaction.customId.split(':')[1];
       if (!['no_prefix', 'special'].includes(accessType)) return;
