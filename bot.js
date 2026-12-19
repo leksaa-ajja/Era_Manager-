@@ -93,20 +93,7 @@ initializePlayer(client).catch(error => {
 client.on("clientReady", async () => {
     const lang = getLangSync();
 
-    // Clear any stale voice connection after startup; this bot should remain
-    // out of every voice channel until a user explicitly starts music.
-    for (const guild of client.guilds.cache.values()) {
-        try {
-            const botMember = guild.members.me;
-            if (botMember?.voice?.channelId) {
-                await botMember.voice.disconnect("Clear stale voice connection on startup");
-                console.log(`[ VOICE ] Disconnected stale voice session in guild=${guild.id}`);
-            }
-        } catch (error) {
-            console.warn(`[ VOICE ] Could not clear stale voice session in guild=${guild.id}: ${error?.message || error}`);
-        }
-    }
-
+    // Saved 24/7 sessions are restored after Riffy is initialized below.
     // Keep the requested idle Watching status; never switch to Listening.
     client.user.setPresence({
         status: "idle",
@@ -156,6 +143,14 @@ client.on("clientReady", async () => {
         }, 3000);
     } else if (client.riffy) {
     client.riffy.init(client.user.id);
+    }
+
+    // Restore every persisted 24/7 voice session after a process restart.
+    try {
+        const { restore247Connections } = require('./utils/247Voice');
+        await restore247Connections(client);
+    } catch (error) {
+        console.error('[ 24/7 ] Startup restore failed:', error);
     }
 });
 client.config = config;
