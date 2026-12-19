@@ -61,7 +61,39 @@ function buildPanel(client, requestChannelId) {
   return container;
 }
 
+async function restoreMusicPanels(client) {
+  const { getMusicRequestSetup, saveMusicRequestSetup } = require('../../sqlite');
+  for (const guild of client.guilds.cache.values()) {
+    const saved = getMusicRequestSetup(guild.id);
+    if (!saved) continue;
+    try {
+      const panelChannel = await client.channels.fetch(saved.panel_channel_id).catch(() => null);
+      const requestChannel = await client.channels.fetch(saved.request_channel_id).catch(() => null);
+      if (!panelChannel || !requestChannel || !panelChannel.isTextBased?.() || !panelChannel.send) {
+        console.warn('[ MUSIC PANEL ] Saved channels missing in guild ' + guild.id + '; run /setup-request again.');
+        continue;
+      }
+      let message = saved.panel_message_id
+        ? await panelChannel.messages.fetch(saved.panel_message_id).catch(() => null)
+        : null;
+      if (!message) {
+        message = await panelChannel.send({ components: [buildPanel(client, requestChannel.id)], flags: MessageFlags.IsComponentsV2 });
+        saveMusicRequestSetup(guild.id, {
+          categoryId: saved.category_id,
+          requestChannelId: requestChannel.id,
+          panelChannelId: panelChannel.id,
+          panelMessageId: message.id
+        });
+        console.log('[ MUSIC PANEL ] Persistent control panel restored in ' + panelChannel.id);
+      }
+    } catch (error) {
+      console.error('[ MUSIC PANEL ] Restore failed for guild ' + guild.id + ':', error);
+    }
+  }
+}
+
 module.exports = {
+  restoreMusicPanels,
   data,
   permissions: PermissionsBitField.Flags.ManageChannels,
   run: async (client, interaction) => {
