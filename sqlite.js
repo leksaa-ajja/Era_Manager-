@@ -66,6 +66,14 @@ function applyUpdate(document, update = {}) {
     if (value && typeof value === 'object' && Array.isArray(value.$each)) next[key].push(...clone(value.$each));
     else next[key].push(clone(value));
   }
+  for (const [key, value] of Object.entries(update.$addToSet || {})) {
+    if (!Array.isArray(next[key])) next[key] = [];
+    const values = value && typeof value === 'object' && Array.isArray(value.$each) ? value.$each : [value];
+    for (const candidate of values) {
+      const serialized = JSON.stringify(candidate);
+      if (!next[key].some(item => JSON.stringify(item) === serialized)) next[key].push(clone(candidate));
+    }
+  }
   for (const [key, value] of Object.entries(update.$pull || {})) {
     if (!Array.isArray(next[key])) continue;
     next[key] = next[key].filter(item => {
