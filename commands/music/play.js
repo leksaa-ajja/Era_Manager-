@@ -336,13 +336,13 @@ module.exports = {
             const position = isCurrentTrack ? 1 : Math.max(1, player.queue.length);
             const title = String(addedTrack?.info?.title || query).slice(0, 180);
             const trackUrl = addedTrack?.info?.uri;
-            const safeTitle = title.replace(/\\[/g, '(').replace(/\\]/g, ')');
-            const titleText = trackUrl && /^https?:\\/\\//i.test(trackUrl)
+            const safeTitle = title.replace(/\[/g, '(').replace(/\]/g, ')');
+            const titleText = trackUrl && /^https?:\/\//i.test(trackUrl)
                 ? '**[' + safeTitle + '](' + trackUrl + ')**'
                 : '**' + safeTitle + '**';
             const enqueuedMessage =
-                '### Track Enqueued\\n' +
-                'Added ' + titleText + ' to the queue\\n' +
+                '### Track Enqueued\n' +
+                'Added ' + titleText + ' to the queue\n' +
                 '-# Requested By <@' + interaction.user.id + '> , Duration: \`' + duration + '\` , Position \`\`#' + position + '\`\`';
             if (outputChannel?.send) {
                 await outputChannel.send({
