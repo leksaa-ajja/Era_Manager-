@@ -334,10 +334,12 @@ module.exports = {
                 : '**' + title + '**';
             const enqueued = new EmbedBuilder()
                 .setColor(config.embedColor || '#e11d2e')
-                .setTitle('Track Enqueued')
+                .setTitle(getEmoji('music', client) + ' Track Enqueued')
                 .setDescription(
-                    'Added ' + titleText + ' to the queue.\n' +
-                    'Requested By <@' + interaction.user.id + '>, Duration: **' + duration + '**, Position **#' + position + '**'
+                    'Added ' + titleText + ' to the queue.\n\n' +
+                    getEmoji('member', client) + ' **Requested By:** <@' + interaction.user.id + '>\n' +
+                    getEmoji('uptime', client) + ' **Duration:** ' + duration + '\n' +
+                    getEmoji('queue', client) + ' **Position:** #' + position
                 )
                 .setFooter({ text: '! ꜱᴏɴɪᴄ 💤 • Music Request' });
             const thumbnail = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail;
