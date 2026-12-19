@@ -22,7 +22,7 @@ jobs:
           node --check commands/utility/addprefixuser.js
           node --check events/messageCreate.js
           node --check events/interactionCreate.js
-          node --check mongodb.js
+          node --check sqlite.js
           node --check player.js
           node --check bot.js
           node --check index.js
