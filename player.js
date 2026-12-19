@@ -9,6 +9,7 @@ const axios = require('axios');
 const { getAutoplaySettings, playlistCollection } = require('./sqlite.js');
 const { initializeLavalinkManager, getLavalinkManager } = require('./lavalink.js');
 const { cardFromMessage, safeDeferUpdate } = require('./utils/responseHandler.js');
+const { buildVoiceSessionMismatch } = require('./utils/voiceSessionGuard.js');
 
 let getLangSync, getLang;
 try {
@@ -875,17 +876,11 @@ function setupCollector(client, player, channel, message) {
 
     collector.on('collect', async i => {
         try {
-            const member = i.member?.voice
-                ? i.member
-                : await channel.guild.members.fetch(i.user.id).catch(() => null);
-            const voiceChannel = member?.voice?.channel;
-            const playerChannel = player.voiceChannel;
-
-            if (!voiceChannel || voiceChannel.id !== playerChannel) {
-                await i.reply({
-                    content: '🔒 You need to be in the same voice channel as the bot to use music controls.',
-                    flags: MessageFlags.Ephemeral
-                }).catch(() => {});
+            // Apply the exact same Voice Session Mismatch card used by
+            // slash and prefix music commands to every now-playing control.
+            const voiceMismatch = await buildVoiceSessionMismatch(client, i, { force: true });
+            if (voiceMismatch) {
+                await i.reply(voiceMismatch).catch(() => {});
                 return;
             }
 
@@ -1168,6 +1163,13 @@ async function handleInteraction(client, i, player, channel) {
 }
 
 async function handlePlayerModalSubmit(client, modal, player, channel) {
+    // Re-check voice membership at submit time; users may switch channels
+    // after opening a player modal.
+    const voiceMismatch = await buildVoiceSessionMismatch(client, modal, { force: true });
+    if (voiceMismatch) {
+        await modal.reply(voiceMismatch).catch(() => {});
+        return;
+    }
     await modal.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
 
     const activePlayer = player && client.riffy?.players?.get(player.guildId);
