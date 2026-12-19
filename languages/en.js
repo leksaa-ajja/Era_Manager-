@@ -1088,7 +1088,7 @@ module.exports = {
             tokenVerification: "🔐 TOKEN VERIFICATION",
             tokenAuthFailed: "Authentication Failed ❌",
             tokenError: "Error: Turn On Intents or Reset New Token",
-            databaseOnline: "MongoDB Online ✅",
+            databaseOnline: "SQLite Online ✅",
             databaseStatus: "🕸️  DATABASE STATUS",
             databaseConnection: "🕸️  DATABASE CONNECTION",
             databaseFailed: "Connection Failed ❌",
