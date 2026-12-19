@@ -9,7 +9,7 @@ const MUSIC_COMMANDS = new Set([
     'seek', 'shuffle', 'skip', 'stop', 'trackinfo', 'volume', 'voteskip'
 ]);
 
-function buildVoiceSessionMismatch(client, interaction) {
+async function buildVoiceSessionMismatch(client, interaction) {
     if (!interaction?.guildId) return null;
 
     const commandName = String(interaction.commandName || '').toLowerCase();
@@ -21,8 +21,15 @@ function buildVoiceSessionMismatch(client, interaction) {
     // Discord's voice-state cache is the primary source. The member cache and
     // Riffy player are fallbacks for gateway/cache timing differences.
     const botUserId = client.user?.id;
-    const botVoiceState = botUserId ? guild?.voiceStates?.cache?.get(botUserId) : null;
-    const botMember = botUserId ? guild?.members?.cache?.get(botUserId) : guild?.members?.me;
+    let botVoiceState = botUserId ? guild?.voiceStates?.cache?.get(botUserId) : null;
+    let botMember = botUserId ? guild?.members?.cache?.get(botUserId) : guild?.members?.me;
+    // Refresh missing/stale gateway state before allowing a music action.
+    if (botUserId && guild?.voiceStates?.fetch) {
+        try { botVoiceState = await guild.voiceStates.fetch(botUserId); } catch {}
+    }
+    if (!botMember && botUserId && guild?.members?.fetch) {
+        try { botMember = await guild.members.fetch(botUserId); } catch {}
+    }
     // Riffy owns the active playback session; prefer its channel over a
     // potentially stale Discord voice-state cache during gateway updates.
     const botVoiceChannelId =
@@ -35,10 +42,22 @@ function buildVoiceSessionMismatch(client, interaction) {
     // No active bot voice session means there is no mismatch to report.
     if (!botVoiceChannelId) return null;
 
-    const userVoiceChannelId =
+    let userVoiceState = guild?.voiceStates?.cache?.get(interaction.user?.id) || null;
+    if (guild?.voiceStates?.fetch && interaction.user?.id) {
+        try { userVoiceState = await guild.voiceStates.fetch(interaction.user.id); } catch {}
+    }
+    let userVoiceChannelId =
         interaction.member?.voice?.channelId ||
-        guild?.voiceStates?.cache?.get(interaction.user?.id)?.channelId ||
+        userVoiceState?.channelId ||
         null;
+    // If the interaction member payload was partial, fetch the member as a
+    // final fallback so being outside voice can never bypass the guard.
+    if (!userVoiceChannelId && guild?.members?.fetch && interaction.user?.id) {
+        try {
+            const freshMember = await guild.members.fetch(interaction.user.id);
+            userVoiceChannelId = freshMember?.voice?.channelId || null;
+        } catch {}
+    }
 
     if (userVoiceChannelId === botVoiceChannelId) return null;
 
