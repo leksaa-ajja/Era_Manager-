@@ -149,6 +149,12 @@ client.on("clientReady", async () => {
     try {
         const { restore247Connections } = require('./utils/247Voice');
         await restore247Connections(client);
+        // Retry once after Lavalink has had time to finish initializing.
+        setTimeout(() => {
+            restore247Connections(client).catch(error => {
+                console.error('[ 24/7 ] Delayed startup restore failed:', error);
+            });
+        }, 5000);
     } catch (error) {
         console.error('[ 24/7 ] Startup restore failed:', error);
     }
