@@ -345,7 +345,7 @@ module.exports = {
                 )
                 .setFooter({ text: '! ꜱᴏɴɪᴄ 💤 • Music Request' });
             const thumbnail = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail;
-            if (thumbnail && /^https?:\\/\\//i.test(thumbnail)) enqueued.setThumbnail(thumbnail);
+            if (thumbnail && /^https?:\/\//i.test(thumbnail)) enqueued.setThumbnail(thumbnail);
             if (outputChannel?.send) {
                 await outputChannel.send({ embeds: [enqueued], allowedMentions: { users: [interaction.user.id] } });
             }
