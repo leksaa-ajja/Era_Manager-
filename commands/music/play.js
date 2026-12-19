@@ -320,10 +320,10 @@ module.exports = {
             }
 
             const setup = getMusicRequestSetup(interaction.guildId);
-            const outputChannel = setup
+            const outputChannel = (setup
                 ? await client.channels.fetch(setup.request_channel_id).catch(() => null)
-                : interaction.channel;
-            const addedTrack = player.current || player.queue?.[player.queue.length - 1] || null;
+                : null) || interaction.channel;
+            const addedTrack = player.queue?.length ? player.queue[player.queue.length - 1] : (player.current || null);
             const durationMs = Number(addedTrack?.info?.length || 0);
             const duration = durationMs
                 ? [Math.floor(durationMs / 3600000), Math.floor((durationMs % 3600000) / 60000), Math.floor((durationMs % 60000) / 1000)]
