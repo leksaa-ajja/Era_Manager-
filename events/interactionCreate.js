@@ -1,12 +1,44 @@
 const config = require("../config.js");
-const { InteractionType, MessageFlags, EmbedBuilder } = require('discord.js');
+const { InteractionType, MessageFlags, EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
 const { getEmoji } = require('../UI/emojis/emoji');
 const path = require("path");
 const colors = require('../UI/colors/colors');
 const { getLang, getLangSync } = require('../utils/languageLoader.js');
 const { safeDeferUpdate } = require('../utils/responseHandler');
 const { buildVoiceSessionMismatch } = require('../utils/voiceSessionGuard');
-const { claimAccess, getClaimAccess, getMusicRequestSetup } = require('../sqlite');
+const { claimAccess, getClaimAccess, getMusicRequestSetup, playlistCollection } = require('../sqlite');
+
+const SONIC_FILTER_OPTIONS = [
+  { label: 'Karaoke', value: 'karaoke' },
+  { label: 'Timescale', value: 'timescale' },
+  { label: 'Tremolo', value: 'tremolo' },
+  { label: 'Vibrato', value: 'vibrato' },
+  { label: '3D Rotation', value: 'rotation' },
+  { label: 'Distortion', value: 'distortion' },
+  { label: 'Channel Mix', value: 'channelmix' },
+  { label: 'Low Pass', value: 'lowpass' },
+  { label: 'Bassboost', value: 'bassboost' },
+  { label: 'Nightcore', value: 'nightcore' },
+  { label: 'Daycore', value: 'daycore' }
+];
+
+async function applySonicFilter(player, filter) {
+  switch (filter) {
+    case 'karaoke': player.filters.setKaraoke(true); break;
+    case 'timescale': player.filters.setTimescale(true, { speed: 1.2, pitch: 1.2 }); break;
+    case 'tremolo': player.filters.setTremolo(true, { frequency: 4, depth: 0.75 }); break;
+    case 'vibrato': player.filters.setVibrato(true, { frequency: 4, depth: 0.75 }); break;
+    case 'rotation': player.filters.setRotation(true, { rotationHz: 0.2 }); break;
+    case 'distortion': player.filters.setDistortion(true, { sinScale: 1, cosScale: 1 }); break;
+    case 'channelmix': player.filters.setChannelMix(true, { leftToLeft: 0.5, leftToRight: 0.5, rightToLeft: 0.5, rightToRight: 0.5 }); break;
+    case 'lowpass': player.filters.setLowPass(true, { smoothing: 0.5 }); break;
+    case 'bassboost': player.filters.setBassboost(true, { value: 3 }); break;
+    case 'nightcore': player.filters.setTimescale(true, { speed: 1.25, pitch: 1.25, rate: 1.0 }); break;
+    case 'daycore': player.filters.setTimescale(true, { speed: 1.0, pitch: 0.8, rate: 1.0 }); break;
+    default: return false;
+  }
+  return true;
+}
 
 module.exports = async (client, interaction) => {
   try {
@@ -67,6 +99,38 @@ module.exports = async (client, interaction) => {
     }
 
    
+    if (interaction.isStringSelectMenu() && interaction.customId === 'sonic_music_filter') {
+      const setup = getMusicRequestSetup(interaction.guildId);
+      if (!setup || interaction.channelId !== setup.panel_channel_id) {
+        return interaction.reply({ content: 'This Sonic control panel is not configured here. Ask an administrator to run /setup-request.', flags: MessageFlags.Ephemeral });
+      }
+      const voiceMismatch = await buildVoiceSessionMismatch(client, interaction);
+      if (voiceMismatch) return interaction.reply({ ...voiceMismatch, flags: MessageFlags.Ephemeral });
+      const player = client.riffy?.players?.get(interaction.guildId);
+      if (!player || player.destroyed) {
+        return interaction.reply({ content: 'No active music player. Add a song in <#' + setup.request_channel_id + '> first.', flags: MessageFlags.Ephemeral });
+      }
+      await interaction.deferUpdate();
+      const selected = interaction.values?.[0];
+      try {
+        if (selected === '__clear__') {
+          await player.filters.clearFilters();
+          await interaction.followUp({ content: '🧹 All audio filters have been cleared.', flags: MessageFlags.Ephemeral });
+          return;
+        }
+        if (!await applySonicFilter(player, selected)) {
+          await interaction.followUp({ content: 'That audio filter is not supported.', flags: MessageFlags.Ephemeral });
+          return;
+        }
+        const label = SONIC_FILTER_OPTIONS.find(item => item.value === selected)?.label || selected;
+        await interaction.followUp({ content: '🎛️ **' + label + '** filter applied successfully.', flags: MessageFlags.Ephemeral });
+      } catch (error) {
+        console.error('[ MUSIC PANEL ] Filter mixer failed:', error);
+        await interaction.followUp({ content: 'Could not apply that filter. Check Lavalink and try again.', flags: MessageFlags.Ephemeral });
+      }
+      return;
+    }
+
     if (interaction.isButton() && interaction.customId.startsWith('sonic_music:')) {
       const setup = getMusicRequestSetup(interaction.guildId);
       if (!setup || interaction.channelId !== setup.panel_channel_id) {
@@ -88,6 +152,20 @@ module.exports = async (client, interaction) => {
       }
       if (!player || player.destroyed) {
         return interaction.reply({ content: 'No active music player. Add a song in <#' + setup.request_channel_id + '> first.', flags: MessageFlags.Ephemeral });
+      }
+      if (action === 'filters') {
+        const menu = new StringSelectMenuBuilder()
+          .setCustomId('sonic_music_filter')
+          .setPlaceholder('Choose an audio effect')
+          .addOptions(
+            { label: 'Clear Filters', value: '__clear__', description: 'Remove all active audio effects' },
+            ...SONIC_FILTER_OPTIONS.map(item => ({ label: item.label, value: item.value }))
+          );
+        return interaction.reply({
+          content: '🎛️ **Sonic Filter Mixer**\nChoose an audio effect below. Your selection applies to the current player.',
+          components: [new ActionRowBuilder().addComponents(menu)],
+          flags: MessageFlags.Ephemeral
+        });
       }
       await interaction.deferUpdate();
       const notify = content => interaction.followUp({ content, flags: MessageFlags.Ephemeral }).catch(() => {});
@@ -161,12 +239,45 @@ module.exports = async (client, interaction) => {
           case 'add':
             await notify('Use /play or ?play in <#' + setup.request_channel_id + '> to add a song.');
             break;
-          case 'favorite':
-            await notify('Use the Favorite control on the active player card to save the current track.');
+          case 'favorite': {
+            const track = player.current?.info;
+            if (!track?.uri) {
+              await notify('No active track is available to add to Favorites.');
+              break;
+            }
+            const playlistName = 'AutoFavourites';
+            let favorites = await playlistCollection.findOne({
+              name: playlistName,
+              userId: interaction.user.id,
+              serverId: interaction.guildId
+            });
+            if (!favorites) {
+              await playlistCollection.insertOne({
+                name: playlistName,
+                songs: [],
+                isPrivate: true,
+                userId: interaction.user.id,
+                serverId: interaction.guildId,
+                serverName: interaction.guild.name
+              });
+              favorites = await playlistCollection.findOne({
+                name: playlistName,
+                userId: interaction.user.id,
+                serverId: interaction.guildId
+              });
+            }
+            const alreadySaved = (favorites?.songs || []).some(song => song.url === track.uri);
+            if (!alreadySaved) {
+              await playlistCollection.updateOne(
+                { name: playlistName, userId: interaction.user.id, serverId: interaction.guildId },
+                { $addToSet: { songs: { url: track.uri } } }
+              );
+            }
+            await notify(alreadySaved
+              ? '⭐ This track is already in your Favorites.'
+              : '⭐ **' + String(track.title || 'Track').slice(0, 150) + '** added to your private Favorites playlist. Saved in SQLite.');
             break;
-          case 'filters':
-            await notify('Use the Filter Mixer command or the audio filter controls on the player card.');
-            break;
+          }
           default:
             await notify('Unknown music control.');
         }
