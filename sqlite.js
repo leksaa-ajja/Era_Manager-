@@ -127,10 +127,37 @@ async function grantPrefixUser(guildId, userId) {
 async function hasPrefixAccess(guildId, userId) {
   return Boolean(await prefixUserCollection.findOne({ guildId, userId }));
 }
+
+const ACCESS_DURATION_MS = 21 * 24 * 60 * 60 * 1000;
+function getClaimAccess(userId, accessType) {
+  const row = database.prepare('SELECT user_id, access_type, expires_at, granted_at FROM user_access WHERE user_id = ? AND access_type = ?').get(String(userId), String(accessType));
+  if (!row) return null;
+  if (Number(row.expires_at) <= Date.now()) {
+    database.prepare('DELETE FROM user_access WHERE user_id = ? AND access_type = ?').run(String(userId), String(accessType));
+    return null;
+  }
+  return row;
+}
+function claimAccess(userId, accessType) {
+  const existing = getClaimAccess(userId, accessType);
+  if (existing) return { status: 'active', record: existing };
+  const now = Date.now();
+  const expiresAt = now + ACCESS_DURATION_MS;
+  const result = database.prepare('INSERT OR IGNORE INTO user_access (user_id, access_type, expires_at, granted_at) VALUES (?, ?, ?, ?)').run(String(userId), String(accessType), expiresAt, now);
+  const record = getClaimAccess(userId, accessType);
+  if (!record) throw new Error('Could not persist access claim in SQLite');
+  return { status: result.changes === 1 ? 'claimed' : 'active', record };
+}
+function getAccessPanel() {
+  return database.prepare("SELECT channel_id, message_id FROM access_panel WHERE panel_key = 'main'").get() || null;
+}
+function saveAccessPanel(channelId, messageId) {
+  database.prepare("INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES ('main', ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id").run(String(channelId), String(messageId));
+}
 function closeDatabase() { database.close(); }
 
 module.exports = {
   connectToDatabase, playlistCollection, autoplayCollection,
   getLanguageCollection, setAutoplaySetting, getAutoplaySettings,
-  grantPrefixUser, hasPrefixAccess, closeDatabase, databasePath
+  grantPrefixUser, hasPrefixAccess, getClaimAccess, claimAccess, getAccessPanel, saveAccessPanel, closeDatabase, databasePath
 };
