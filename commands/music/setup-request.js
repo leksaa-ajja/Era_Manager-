@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, ChannelType, PermissionsBitField, ContainerBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, ChannelType, PermissionsBitField, ContainerBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, MediaGalleryBuilder } = require('discord.js');
 const { getEmoji, getButtonEmoji } = require('../../UI/emojis/emoji');
 const { getMusicRequestSetup, saveMusicRequestSetup } = require('../../sqlite');
 
@@ -33,12 +33,22 @@ function buildPanel(client, nowPlaying = null) {
       '• Using any of the play commands (e.g. `/play`)\n\n' +
       'Use the controls below to manage the music player'
     ))
-    .addSeparatorComponents(s => s)
-    .addTextDisplayComponents(t => t.setContent(
-      nowPlaying
-        ? '### Now Playing\n**' + String(nowPlaying.title || 'Unknown Track').replace(/[\\*_~|]/g, '') + '**\nRequested By: **' + String(nowPlaying.requester || 'Unknown').replace(/[\\*_~|]/g, '') + '**'
-        : '### Now Playing\nNothing is playing right now.'
-    ))
+    ;
+
+  if (nowPlaying) {
+    panel
+      .addSeparatorComponents(s => s)
+      .addTextDisplayComponents(t => t.setContent(
+        '### Now Playing\n**' + String(nowPlaying.title || 'Unknown Track').replace(/[\\*_~|]/g, '') + '**\nRequestor: **' + String(nowPlaying.requester || 'Unknown').replace(/[\\*_~|]/g, '') + '**\nSource: **' + String(nowPlaying.source || 'Unknown').replace(/[\\*_~|]/g, '') + '**'
+      ));
+    if (nowPlaying.thumbnail && /^https?:\\/\\//i.test(nowPlaying.thumbnail)) {
+      panel.addMediaGalleryComponents(new MediaGalleryBuilder().addItems(item =>
+        item.setURL(nowPlaying.thumbnail).setDescription(String(nowPlaying.title || 'Now Playing') + ' album artwork')
+      ));
+    }
+  }
+
+  panel
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent('### Playback Controls'))
     .addActionRowComponents(new ActionRowBuilder().addComponents(
@@ -128,7 +138,9 @@ async function updateMusicPanelNowPlaying(client, guildId, track, requester) {
   if (!message) return false;
   const nowPlaying = track ? {
     title: track.info?.title || 'Unknown Track',
-    requester: requester || track.info?.requester || 'Unknown'
+    requester: requester || track.info?.requester || 'Unknown',
+    source: (() => { const source = String(track.info?.sourceName || 'Unknown').toLowerCase(); return source === 'youtube' ? 'YouTube' : source === 'spotify' ? 'Spotify' : source.charAt(0).toUpperCase() + source.slice(1); })(),
+    thumbnail: track.info?.artworkUrl || track.info?.thumbnail || null
   } : null;
   await message.edit({
     components: [buildPanel(client, nowPlaying)],
