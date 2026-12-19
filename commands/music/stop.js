@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { getAutoplaySettings } = require('../../sqlite.js');
+const { getAutoplaySettings, getMusicRequestSetup } = require('../../sqlite.js');
 const { cleanupTrackMessages } = require('../../player.js');
 const { checkVoiceChannel } = require('../../utils/voiceChannelCheck.js');
 const { sendSuccessResponse, handleCommandError, safeDeferReply } = require('../../utils/responseHandler.js');
@@ -37,6 +37,15 @@ module.exports = {
             const is24_7 = settings?.twentyfourseven === true;
 
             await cleanupTrackMessages(client, player);
+
+            if (getMusicRequestSetup(interaction.guildId)) {
+                try {
+                    const { updateMusicPanelNowPlaying } = require('./setup-request');
+                    await updateMusicPanelNowPlaying(client, interaction.guildId, null, null);
+                } catch (panelError) {
+                    console.error('[ MUSIC PANEL ] Could not clear Now Playing after stop:', panelError?.message || panelError);
+                }
+            }
 
             player.queue.clear();
             
