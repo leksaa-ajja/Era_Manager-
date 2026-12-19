@@ -1,4 +1,4 @@
-const { hasPrefixAccess } = require('../mongodb');
+const { hasPrefixAccess } = require('../sqlite');
 const { MessageFlags } = require('discord.js');
 const { buildVoiceSessionMismatch } = require('../utils/voiceSessionGuard');
 
