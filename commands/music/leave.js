@@ -23,14 +23,20 @@ module.exports = {
             if (!deferred && !interaction.deferred && !interaction.replied) return;
 
             const player = client.riffy?.players?.get(interaction.guildId);
+            const alwaysOn = await get247Settings(interaction.guildId);
             if (!player || player.destroyed) {
+                if (alwaysOn) {
+                    await ensure247Connection(client, interaction.guildId, { force: true });
+                    const restoredCard = buildPaleCard('24/7 Voice Session Restored', [
+                        `${getEmoji('success', client) || '✅'} 24/7 mode is ON, so Sonic is reconnecting to <#${alwaysOn.twentyfoursevenChannelId}>.`
+                    ]);
+                    return interaction.editReply({ components: [restoredCard], flags: MessageFlags.IsComponentsV2 });
+                }
                 const card = buildPaleCard('Not Connected', [
                     `${getEmoji('warning', client) || '⚠️'} I am not connected to a voice channel right now.`
                 ]);
                 return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
             }
-
-            const alwaysOn = await get247Settings(interaction.guildId);
             await cleanupTrackMessages(client, player);
             player.queue?.clear?.();
             player.stop?.();
