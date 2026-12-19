@@ -336,7 +336,7 @@ module.exports = {
                 .setColor(config.embedColor || '#2b2d31')
                 .setTitle('Track Enqueued')
                 .setDescription(
-                    'Added ' + titleText + ' to the queue\\n' +
+                    'Added ' + titleText + ' to the queue\n' +
                     'Requested By <@' + interaction.user.id + '>, Duration: `' + duration + '`, Position `#' + position + '`'
                 );
             const thumbnail = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail;
