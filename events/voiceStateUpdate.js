@@ -13,6 +13,8 @@ module.exports = async (client, oldState, newState) => {
         // Allow Discord/Riffy to finish the voice-state transition before
         // rebuilding the saved session. This also handles manual disconnects.
         setTimeout(() => {
+            const currentBotChannel = newState.guild.members.me?.voice?.channelId;
+            if (currentBotChannel === savedChannelId) return;
             ensure247Connection(client, newState.guild.id, { force: true }).catch(error => {
                 console.error('[ 24/7 ] Voice-state rejoin failed:', error);
             });
