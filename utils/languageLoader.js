@@ -1,4 +1,4 @@
-const { getLanguageCollection } = require('../mongodb');
+const { getLanguageCollection } = require('../sqlite');
 const config = require('../config');
 const path = require('path');
 const fs = require('fs');
@@ -50,7 +50,7 @@ async function getGuildLanguage(guildId) {
         const languageCollection = getLanguageCollection();
         if (!languageCollection) {
             if (!missingLanguageCollectionWarningLogged) {
-                console.warn(`[ LANGUAGE ] MongoDB language collection unavailable; using global default: ${globalDefault}. Further notices suppressed.`);
+                console.warn(`[ LANGUAGE ] SQLite language collection unavailable; using global default: ${globalDefault}. Further notices suppressed.`);
                 missingLanguageCollectionWarningLogged = true;
             }
             return globalDefault;
