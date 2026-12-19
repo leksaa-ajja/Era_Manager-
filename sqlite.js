@@ -20,6 +20,19 @@ database.exec(`
     PRIMARY KEY (collection, document_id)
   );
   CREATE INDEX IF NOT EXISTS idx_documents_collection ON documents(collection);
+  CREATE TABLE IF NOT EXISTS user_access (
+    user_id TEXT NOT NULL,
+    access_type TEXT NOT NULL CHECK (access_type IN ('no_prefix', 'special')),
+    expires_at INTEGER NOT NULL,
+    granted_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, access_type)
+  );
+  CREATE INDEX IF NOT EXISTS idx_user_access_expiry ON user_access(expires_at);
+  CREATE TABLE IF NOT EXISTS access_panel (
+    panel_key TEXT PRIMARY KEY,
+    channel_id TEXT NOT NULL,
+    message_id TEXT NOT NULL
+  );
 `);
 
 function clone(value) {
