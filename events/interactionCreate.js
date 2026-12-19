@@ -5,6 +5,7 @@ const colors = require('../UI/colors/colors');
 const { getLang, getLangSync } = require('../utils/languageLoader.js');
 const { safeDeferUpdate } = require('../utils/responseHandler');
 const { buildVoiceSessionMismatch } = require('../utils/voiceSessionGuard');
+const { claimAccess, getClaimAccess } = require('../sqlite');
 
 module.exports = async (client, interaction) => {
   try {
@@ -65,6 +66,22 @@ module.exports = async (client, interaction) => {
     }
 
    
+    if (interaction.isButton() && interaction.customId.startsWith('sonic_claim:')) {
+      const accessType = interaction.customId.split(':')[1];
+      if (!['no_prefix', 'special'].includes(accessType)) return;
+      const benefitName = accessType === 'no_prefix' ? 'No-Prefix Access' : 'Special Access';
+      const current = getClaimAccess(interaction.user.id, accessType);
+      if (current) {
+        const expiry = Math.floor(Number(current.expires_at) / 1000);
+        return interaction.reply({ content: 'Your **' + benefitName + '** is already active until <t:' + expiry + ':F> (<t:' + expiry + ':R>).', flags: MessageFlags.Ephemeral });
+      }
+      const result = claimAccess(interaction.user.id, accessType);
+      const expiry = Math.floor(Number(result.record.expires_at) / 1000);
+      const response = 'Your **' + benefitName + '** is now active for 3 weeks, until <t:' + expiry + ':F> (<t:' + expiry + ':R>). ' + (accessType === 'no_prefix' ? 'You can now run supported commands without typing the ? prefix.' : 'Your Special Access claim has been saved in SQLite.');
+      await interaction.reply({ content: response, flags: MessageFlags.Ephemeral });
+      await interaction.user.send({ content: '## ! ꜱᴏɴɪᴄ 💤 — Access confirmed\n' + response }).catch(() => {});
+      return;
+    }
     if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith('forcefix:')) {
       const forcefix = client.commands.get('forcefix');
       if (forcefix && forcefix.handleComponent) {
