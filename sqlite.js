@@ -118,6 +118,28 @@ async function setAutoplaySetting(guildId, key, value) {
 async function getAutoplaySettings(guildId) {
   return (await autoplayCollection.findOne({ guildId })) || {};
 }
+async function set247Settings(guildId, settings) {
+  const current = await getAutoplaySettings(guildId);
+  const next = {
+    guildId: String(guildId),
+    ...current,
+    twentyfourseven: settings.enabled === true,
+    twentyfoursevenChannelId: settings.enabled ? String(settings.voiceChannelId) : null,
+    twentyfoursevenTextChannelId: settings.enabled ? String(settings.textChannelId || '') : null,
+    twentyfoursevenUpdatedAt: new Date().toISOString()
+  };
+  await autoplayCollection.updateOne({ guildId: String(guildId) }, { $set: next }, { upsert: true });
+  return next;
+}
+async function get247Settings(guildId) {
+  const settings = await getAutoplaySettings(String(guildId));
+  return settings?.twentyfourseven === true && settings?.twentyfoursevenChannelId
+    ? settings : null;
+}
+async function getAll247Settings() {
+  return (await autoplayCollection.find({ twentyfourseven: true }).toArray())
+    .filter(settings => settings?.guildId && settings?.twentyfoursevenChannelId);
+}
 async function grantPrefixUser(guildId, userId) {
   await prefixUserCollection.updateOne({ guildId, userId }, {
     $set: { guildId, userId, grantedAt: new Date().toISOString() }
@@ -158,6 +180,6 @@ function closeDatabase() { database.close(); }
 
 module.exports = {
   connectToDatabase, playlistCollection, autoplayCollection,
-  getLanguageCollection, setAutoplaySetting, getAutoplaySettings,
+  getLanguageCollection, setAutoplaySetting, getAutoplaySettings, set247Settings, get247Settings, getAll247Settings,
   grantPrefixUser, hasPrefixAccess, getClaimAccess, claimAccess, getAccessPanel, saveAccessPanel, closeDatabase, databasePath
 };
