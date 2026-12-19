@@ -39,11 +39,15 @@ function buildPanel(client, nowPlaying = null) {
   if (nowPlaying?.track?.info) {
     const info = nowPlaying.track.info;
     const title = String(info.title || 'Unknown Track').slice(0, 180);
-    const url = /^https?:\\/\\//i.test(info.uri || '') ? info.uri : null;
-    const titleLine = url ? `[${title.replace(/\\[/g, '(').replace(/\\]/g, ')')}](${url})` : `**${title}**`;
-    const details = `### ${icon('music')} Now Playing\\n${titleLine}\\n${info.author || 'Unknown Artist'}\\n\\nRequester: ${nowPlaying.requester || 'Unknown'}\\nDuration: ${formatTrackDuration(info.length)}`;
+    const url = /^https?:\/\//i.test(info.uri || '') ? info.uri : null;
+    const titleLine = url ? '[' + title.replace(/\[/g, '(').replace(/\]/g, ')') + '](' + url + ')' : '**' + title + '**';
+    const details = '### ' + icon('music') + ' Now Playing\n' +
+      titleLine + '\n' +
+      (info.author || 'Unknown Artist') + '\n\n' +
+      'Requester: ' + (nowPlaying.requester || 'Unknown') + '\n' +
+      'Duration: ' + formatTrackDuration(info.length);
     const thumbnail = info.artworkUrl || info.thumbnail;
-    if (thumbnail && /^https?:\\/\\//i.test(thumbnail)) {
+    if (thumbnail && /^https?:\/\//i.test(thumbnail)) {
       panel.addSectionComponents(new SectionBuilder()
         .addTextDisplayComponents(t => t.setContent(details))
         .setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbnail)));
