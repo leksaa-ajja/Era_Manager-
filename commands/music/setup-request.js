@@ -131,6 +131,8 @@ module.exports = {
     } else {
       await channel.setTopic('🎶 Sonic Music Hub — request songs and control playback in this same channel. Use /play or your prefix play command, then use the persistent controls below.').catch(() => {});
     }
+    // Remove the old MUSIC category nesting so the setup remains a single standalone channel.
+    if (channel.parentId) await channel.setParent(null, { reason: 'Sonic single-channel music setup' }).catch(() => {});
 
     let panelMessage = null;
     if (saved?.panel_message_id) {
