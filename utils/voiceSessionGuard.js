@@ -43,13 +43,18 @@ async function buildVoiceSessionMismatch(client, interaction) {
     if (!botVoiceChannelId) return null;
 
     let userVoiceState = guild?.voiceStates?.cache?.get(interaction.user?.id) || null;
+    let userVoiceStateRefreshed = false;
     if (guild?.voiceStates?.fetch && interaction.user?.id) {
-        try { userVoiceState = await guild.voiceStates.fetch(interaction.user.id); } catch {}
+        try {
+            userVoiceState = await guild.voiceStates.fetch(interaction.user.id);
+            userVoiceStateRefreshed = true;
+        } catch {}
     }
-    let userVoiceChannelId =
-        interaction.member?.voice?.channelId ||
-        userVoiceState?.channelId ||
-        null;
+    // A freshly fetched null channel means the user is not connected. Do not
+    // let an older interaction-member cache override that authoritative result.
+    let userVoiceChannelId = userVoiceStateRefreshed
+        ? (userVoiceState?.channelId || null)
+        : (interaction.member?.voice?.channelId || userVoiceState?.channelId || null);
     // If the interaction member payload was partial, fetch the member as a
     // final fallback so being outside voice can never bypass the guard.
     if (!userVoiceChannelId && guild?.members?.fetch && interaction.user?.id) {
