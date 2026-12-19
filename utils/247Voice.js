@@ -22,6 +22,10 @@ async function ensure247Connection(client, guildId, options = {}) {
         }
 
         const botMember = guild.members.me || await guild.members.fetch(client.user.id).catch(() => null);
+        if (!botMember) {
+            console.warn(`[ 24/7 ] Bot member unavailable in guild=${key}; cannot verify voice permissions yet.`);
+            return false;
+        }
         const permissions = voiceChannel.permissionsFor(botMember);
         if (!permissions?.has('Connect') || !permissions?.has('Speak')) {
             console.warn(`[ 24/7 ] Missing Connect/Speak permissions in channel=${voiceChannelId} guild=${key}.`);
