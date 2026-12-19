@@ -15,7 +15,7 @@ module.exports = {
         try {
             // Fail closed before deferring or touching the player. A user in a
             // different (or no) voice channel must never disconnect this session.
-            const voiceMismatch = buildVoiceSessionMismatch(client, interaction);
+            const voiceMismatch = await buildVoiceSessionMismatch(client, interaction);
             if (voiceMismatch) return interaction.reply(voiceMismatch);
 
             const deferred = await safeDeferReply(interaction);
