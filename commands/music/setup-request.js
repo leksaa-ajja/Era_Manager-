@@ -36,8 +36,8 @@ function buildPanel(client, nowPlaying = null) {
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent(
       nowPlaying
-        ? '### Now Playing\\n**' + String(nowPlaying.title || 'Unknown Track').replace(/[\\*_~|]/g, '') + '**\\nRequested By: **' + String(nowPlaying.requester || 'Unknown').replace(/[\\*_~|]/g, '') + '**'
-        : '### Now Playing\\nNothing is playing right now.'
+        ? '### Now Playing\n**' + String(nowPlaying.title || 'Unknown Track').replace(/[\\*_~|]/g, '') + '**\nRequested By: **' + String(nowPlaying.requester || 'Unknown').replace(/[\\*_~|]/g, '') + '**'
+        : '### Now Playing\nNothing is playing right now.'
     ))
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent('### Playback Controls'))
