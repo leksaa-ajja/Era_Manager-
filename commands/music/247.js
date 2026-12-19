@@ -1,7 +1,7 @@
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, ContainerBuilder, MessageFlags } = require('discord.js');
 const { getEmoji } = require('../../UI/emojis/emoji');
 const { get247Settings, set247Settings } = require('../../sqlite');
-const { buildPaleCard, safeDeferReply, handleCommandError } = require('../../utils/responseHandler');
+const { safeDeferReply, handleCommandError } = require('../../utils/responseHandler');
 
 const data = new SlashCommandBuilder()
     .setName('247')
@@ -11,11 +11,22 @@ const data = new SlashCommandBuilder()
         .setDescription('Enable or disable 24/7 mode; omit to toggle')
         .setRequired(false));
 
+function build247Card(title, body) {
+    return new ContainerBuilder()
+        .addTextDisplayComponents(text => text.setContent(`## ${title}`))
+        .addSeparatorComponents(separator => separator)
+        .addTextDisplayComponents(text => text.setContent(body));
+}
+
 module.exports = {
     data,
     run: async (client, interaction) => {
         try {
-            const deferred = await safeDeferReply(interaction);
+            // Slash replies are private like the reference screenshot. The prefix
+            // adapter ignores defer options and sends the same card in the channel.
+            const deferred = await safeDeferReply(interaction, {
+                flags: MessageFlags.Ephemeral
+            });
             if (!deferred && !interaction.deferred && !interaction.replied) return;
 
             const current = await get247Settings(interaction.guildId);
@@ -26,10 +37,10 @@ module.exports = {
 
             if (!enable) {
                 await set247Settings(interaction.guildId, { enabled: false });
-                const card = buildPaleCard('247 Mode Disabled', [
-                    `${success} 24/7 mode has been disabled successfully. Sonic will no longer automatically reconnect to the saved voice channel after a disconnect or restart.`,
-                    'Use /247 to enable it again whenever you want.'
-                ]);
+                const card = build247Card(
+                    '247 Mode Deactivated',
+                    `${success} 24/7 mode has been deactivated successfully. Sonic will no longer automatically reconnect to the saved voice channel after a disconnect or restart.`
+                );
                 return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
             }
 
@@ -38,10 +49,10 @@ module.exports = {
                 ? player.voiceChannel
                 : interaction.guild?.members?.me?.voice?.channelId;
             if (!channelId) {
-                const card = buildPaleCard('Voice Channel Required', [
-                    `${warning} Join a voice channel and connect Sonic with /join or /play first. Then run /247 ON in that same server.`,
-                    '24/7 mode saves the exact voice channel Sonic is currently connected to.'
-                ]);
+                const card = build247Card(
+                    'Voice Channel Required',
+                    `${warning} Join a voice channel and connect Sonic with /join or /play first. Then run /247 in that same server.`
+                );
                 return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
             }
 
@@ -50,10 +61,10 @@ module.exports = {
                 voiceChannelId: channelId,
                 textChannelId: interaction.channelId
             });
-            const card = buildPaleCard('247 Mode Enabled', [
-                `${success} 24/7 mode has been activated successfully. Sonic will stay connected to <#${channelId}> continuously, allowing instant playback anytime without reconnecting.`,
-                'Your voice channel is saved in SQLite. Sonic will automatically rejoin it after /leave or a bot restart until you turn 247 mode OFF.'
-            ]);
+            const card = build247Card(
+                '247 Mode Enabled',
+                `${success} 24/7 mode has been activated successfully. Sonic will stay connected to <#${channelId}> continuously, allowing instant playback anytime without reconnecting.`
+            );
             return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
         } catch (error) {
             return handleCommandError(interaction, error, '247');
