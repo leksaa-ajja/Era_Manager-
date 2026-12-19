@@ -1313,26 +1313,42 @@ async function adjustVolume(player, channel, amount, t = {}) {
 
 
 async function toggleLoop(player, channel, t = {}) {
-    const currentMode = player.loop || "none";
-    const nextMode = currentMode === "none"
-        ? "track"
-        : currentMode === "track"
-            ? "queue"
-            : "none";
+    // The player-panel button is a true ON/OFF switch: one click enables
+    // track repeat, the next click disables every loop mode.
+    const currentMode = String(player.loop || "none").toLowerCase();
+    const nextMode = currentMode === "none" ? "track" : "none";
 
-    player.setLoop(nextMode);
+    if (typeof player.setLoop !== "function") {
+        throw new Error("This Riffy player does not support setLoop().");
+    }
+
+    await Promise.resolve(player.setLoop(nextMode));
+
+    const appliedMode = String(player.loop || "none").toLowerCase();
+    if (appliedMode !== nextMode) {
+        // Some Riffy builds update the local mode asynchronously.
+        await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    const confirmedMode = String(player.loop || "none").toLowerCase();
+    if (confirmedMode !== nextMode) {
+        throw new Error(`Loop mode did not update (requested=${nextMode}, actual=${confirmedMode}).`);
+    }
 
     if (nextMode === "track") {
         await sendEmbed(channel, t.controls?.trackLoopActivated || "🔁 **Track loop is activated!**");
-    } else if (nextMode === "queue") {
-        await sendEmbed(channel, t.controls?.queueLoopActivated || "🔁 **Queue loop is activated!**");
     } else {
         await sendEmbed(channel, t.controls?.loopDisabled || "❌ **Loop is disabled!**");
     }
 }
 
 async function disableLoop(player, channel, t = {}) {
-    player.setLoop("none");
+    if (typeof player.setLoop !== "function") {
+        throw new Error("This Riffy player does not support setLoop().");
+    }
+    await Promise.resolve(player.setLoop("none"));
+    if (String(player.loop || "none").toLowerCase() !== "none") {
+        throw new Error("Loop mode could not be disabled.");
+    }
     await sendEmbed(channel, t.controls?.loopDisabled || "❌ **Loop is disabled!**");
 }
 
