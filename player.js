@@ -486,6 +486,14 @@ async function initializePlayer(client) {
         // A persistent control panel is already installed by /setup request.
         // Do not create a second, temporary now-playing control panel for each track.
         if (getMusicRequestSetup(guildId)) {
+            // Update the existing permanent control-panel message in place.
+            // Never send a second Now Playing/player panel into the music channel.
+            try {
+                const { updateMusicPanelNowPlaying } = require('./commands/music/setup-request');
+                await updateMusicPanelNowPlaying(client, guildId, track, requester);
+            } catch (panelError) {
+                console.error('[ MUSIC PANEL ] Could not update Now Playing details:', panelError?.message || panelError);
+            }
             await cleanupPreviousTrackMessages(channel, guildId);
             guildTrackMessages.delete(guildId);
             nowPlayingMessages.delete(guildId);
