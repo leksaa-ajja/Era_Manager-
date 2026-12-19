@@ -23,6 +23,7 @@ jobs:
           node --check events/messageCreate.js
           node --check events/interactionCreate.js
           node --check sqlite.js
+          node -e 'const db = require("./sqlite"); (async () => { const c = db.playlistCollection; await c.insertOne({ name: "__sqlite_ci_smoke__", songs: [] }); const before = await c.findOne({ name: "__sqlite_ci_smoke__" }); if (!before) throw new Error("SQLite insert/read failed"); await c.updateOne({ name: "__sqlite_ci_smoke__" }, { $push: { songs: { name: "test" } } }); const after = await c.findOne({ name: "__sqlite_ci_smoke__" }); if (after.songs.length !== 1) throw new Error("SQLite update failed"); await c.deleteOne({ name: "__sqlite_ci_smoke__" }); db.closeDatabase(); console.log("SQLite CRUD smoke test passed"); })().catch(error => { console.error(error); process.exitCode = 1; });'
           node --check player.js
           node --check bot.js
           node --check index.js
