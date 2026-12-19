@@ -3,7 +3,7 @@ const config = require("./config.js");
 const fs = require("fs");
 const path = require('path');
 const { initializePlayer } = require('./player');
-const { connectToDatabase } = require('./mongodb');
+const { connectToDatabase } = require('./sqlite');
 const colors = require('./UI/colors/colors');
 const { getLavalinkManager } = require('./lavalink.js');
 const { getLang, getLangSync } = require('./utils/languageLoader.js');
@@ -244,9 +244,9 @@ client.login(config.TOKEN || process.env.TOKEN).catch((e) => {
 connectToDatabase().then((connected) => {
   const lang = getLangSync();
   if (connected) {
-    console.log(`${colors.cyan}[ DATABASE ]${colors.reset} ${colors.green}${lang.console?.bot?.databaseOnline || 'MongoDB Online ✅'}${colors.reset}`);
+    console.log(`${colors.cyan}[ DATABASE ]${colors.reset} ${colors.green}${lang.console?.bot?.databaseOnline || 'SQLite Online ✅'}${colors.reset}`);
   } else {
-    console.warn(`${colors.cyan}[ DATABASE ]${colors.reset} ${colors.yellow}MongoDB Skipped — MONGODB_URI is not configured.${colors.reset}`);
+    console.warn(`${colors.cyan}[ DATABASE ]${colors.reset} ${colors.yellow}SQLite database unavailable.${colors.reset}`);
   }
 }).catch((err) => {
   const lang = getLangSync();
