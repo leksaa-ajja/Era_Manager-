@@ -20,7 +20,7 @@ function buildPanel(client, requestChannelId) {
     .addTextDisplayComponents(t => t.setContent('## ' + icon('music') + ' Control Panel'))
     .addSeparatorComponents(s => s)
     .addTextDisplayComponents(t => t.setContent(
-      'Add songs in <#' + 'REQUEST_CHANNEL_ID' + '> using a song name, link, or any play command.\n' +
+      'Add songs in <#' + requestChannelId + '> using a song name, link, or any play command.\n' +
       'Use the controls below to manage Sonic’s music player.'
     ))
     .addSeparatorComponents(s => s)
@@ -108,9 +108,7 @@ module.exports = {
     let panelMessage = saved?.panel_message_id
       ? await panelChannel.messages.fetch(saved.panel_message_id).catch(() => null)
       : null;
-    const panel = buildPanel(client);
-    // Replace the request-channel placeholder with the actual channel mention.
-    panel.components[1].content = panel.components[1].content.replace('REQUEST_CHANNEL_ID', requestChannel.id);
+    const panel = buildPanel(client, requestChannel.id);
     if (panelMessage) {
       await panelMessage.edit({ components: [panel], flags: MessageFlags.IsComponentsV2 });
     } else {
