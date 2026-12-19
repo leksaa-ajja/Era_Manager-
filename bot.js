@@ -245,8 +245,6 @@ connectToDatabase().then((connected) => {
   const lang = getLangSync();
   if (connected) {
     console.log(`${colors.cyan}[ DATABASE ]${colors.reset} ${colors.green}${lang.console?.bot?.databaseOnline || 'SQLite Online ✅'}${colors.reset}`);
-  } else {
-    console.warn(`${colors.cyan}[ DATABASE ]${colors.reset} ${colors.yellow}SQLite database unavailable.${colors.reset}`);
   }
 }).catch((err) => {
   const lang = getLangSync();
