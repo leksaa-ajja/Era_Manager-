@@ -146,7 +146,7 @@
 
 | Requirement | Version | Link |
 |-------------|---------|------|
-| **Node.js** | v18+ | [Download](https://nodejs.org/) |
+| **Node.js** | v24+ (required for built-in `node:sqlite`) | [Download](https://nodejs.org/) |
 | **SQLite** | Built into Node.js 24 (`node:sqlite`) | [SQLite Documentation](https://www.sqlite.org/docs.html) |
 | **Lavalink** | v4 | [Setup Guide](https://github.com/lavalink-devs/Lavalink) |
 | **Spotify App** | — | [Dashboard](https://developer.spotify.com/dashboard) |
