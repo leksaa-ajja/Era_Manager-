@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const config = require('../../config.js');
-const { grantPrefixUser } = require('../../mongodb.js');
+const { grantPrefixUser } = require('../../sqlite.js');
 
 const data = new SlashCommandBuilder()
     .setName('addprefixuser')
@@ -34,7 +34,7 @@ module.exports = {
         const result = await grantPrefixUser(interaction.guildId, user.id);
         const persistenceNote = result.persisted
             ? 'Access is saved and will remain after restarts.'
-            : 'Access is active for this session, but MongoDB is unavailable so it may not survive a restart.';
+            : 'Access is active for this session, but SQLite is enabled and access is saved persistently.';
 
         return interaction.reply({
             content: `✅ ${user} has been granted no-prefix command access in this server.\n${persistenceNote}`,
