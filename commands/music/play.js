@@ -336,20 +336,19 @@ module.exports = {
             const position = isCurrentTrack ? 1 : Math.max(1, player.queue.length);
             const title = String(addedTrack?.info?.title || query).slice(0, 180);
             const trackUrl = addedTrack?.info?.uri;
-            const titleText = trackUrl && /^https?:\/\//i.test(trackUrl)
-                ? '[' + title.replace(/\[/g, '(').replace(/\]/g, ')') + '](' + trackUrl + ')'
-                : '**' + title + '**';
-            const enqueued = new EmbedBuilder()
-                .setColor(config.embedColor || '#2b2d31')
-                .setTitle('Track Enqueued')
-                .setDescription(
-                    'Added ' + titleText + ' to the queue\n' +
-                    'Requested By <@' + interaction.user.id + '>, Duration: `' + duration + '`, Position `#' + position + '`'
-                );
-            const thumbnail = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail;
-            if (thumbnail && /^https?:\/\//i.test(thumbnail)) enqueued.setThumbnail(thumbnail);
+            const safeTitle = title.replace(/\\[/g, '(').replace(/\\]/g, ')');
+            const titleText = trackUrl && /^https?:\\/\\//i.test(trackUrl)
+                ? '**[' + safeTitle + '](' + trackUrl + ')**'
+                : '**' + safeTitle + '**';
+            const enqueuedMessage =
+                '### Track Enqueued\\n' +
+                'Added ' + titleText + ' to the queue\\n' +
+                '-# Requested By <@' + interaction.user.id + '> , Duration: \`' + duration + '\` , Position \`\`#' + position + '\`\`';
             if (outputChannel?.send) {
-                await outputChannel.send({ embeds: [enqueued], allowedMentions: { users: [interaction.user.id] } });
+                await outputChannel.send({
+                    content: enqueuedMessage,
+                    allowedMentions: { users: [interaction.user.id] }
+                });
             }
             await interaction.editReply({
                 content: 'Track added to the queue.',
