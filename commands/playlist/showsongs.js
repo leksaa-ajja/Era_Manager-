@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
-const { playlistCollection } = require('../../mongodb.js');
+const { playlistCollection } = require('../../sqlite.js');
 const { getEmoji } = require('../../UI/emojis/emoji');
 const { sendErrorResponse, handleCommandError, safeDeferReply, buildPaleCard, sanitizeTitle } = require('../../utils/responseHandler.js');
 const { getLang } = require('../../utils/languageLoader.js');
