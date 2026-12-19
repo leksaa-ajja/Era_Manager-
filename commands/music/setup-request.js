@@ -67,7 +67,9 @@ function buildPanel(client) {
       button('stop', 'Stop', 'stop', '⏹️', ButtonStyle.Secondary)
     ))
     .addActionRowComponents(new ActionRowBuilder().addComponents(
-      button('favorite', 'Add to Favorites', 'welcome', '❤️'),
+      button('favorite', 'Add to Favorites', 'welcome', '❤️')
+    ))
+    .addActionRowComponents(new ActionRowBuilder().addComponents(
       button('filters', 'Filter Mixer', 'settings', '🎚️')
     ))
     .addSeparatorComponents(s => s)
