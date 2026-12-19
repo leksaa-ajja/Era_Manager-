@@ -483,6 +483,16 @@ async function initializePlayer(client) {
             console.error(lang.console?.player?.errorSavingHistory || "Error saving to history:", error);
         }
 
+        // A persistent control panel is already installed by /setup request.
+        // Do not create a second, temporary now-playing control panel for each track.
+        if (getMusicRequestSetup(guildId)) {
+            await cleanupPreviousTrackMessages(channel, guildId);
+            guildTrackMessages.delete(guildId);
+            nowPlayingMessages.delete(guildId);
+            clearTrackMediaCache(guildId);
+            return;
+        }
+
         try {
             await cleanupPreviousTrackMessages(channel, guildId);
             
