@@ -165,6 +165,6 @@ module.exports = {
       await oldCategory.delete('Sonic single-channel music setup migration').catch(() => {});
     }
 
-    return interaction.editReply('Sonic music setup is ready!\nRequests and persistent control panel: ' + channel);
+    return interaction.editReply('Sonic music setup is ready!\nRequests and persistent control panel: <#' + channel.id + '>');
   }
 };
