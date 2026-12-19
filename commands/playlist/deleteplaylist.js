@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { playlistCollection } = require('../../mongodb.js');
+const { playlistCollection } = require('../../sqlite.js');
 const { sendErrorResponse, sendSuccessResponse, handleCommandError, safeDeferReply } = require('../../utils/responseHandler.js');
 const { getLang } = require('../../utils/languageLoader.js');
 
