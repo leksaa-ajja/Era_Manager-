@@ -1,7 +1,8 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getEmoji } = require('../../UI/emojis/emoji');
 const { cleanupTrackMessages } = require('../../player');
-const { setAutoplaySetting } = require('../../sqlite');
+const { get247Settings } = require('../../sqlite');
+const { ensure247Connection } = require('../../utils/247Voice');
 const { buildVoiceSessionMismatch } = require('../../utils/voiceSessionGuard');
 const { safeDeferReply, buildPaleCard, handleCommandError } = require('../../utils/responseHandler');
 
@@ -29,14 +30,23 @@ module.exports = {
                 return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
             }
 
+            const alwaysOn = await get247Settings(interaction.guildId);
             await cleanupTrackMessages(client, player);
             player.queue?.clear?.();
             player.stop?.();
-            await setAutoplaySetting(interaction.guildId, 'twentyfourseven', false).catch(() => null);
-            player.destroy();
 
+            if (alwaysOn) {
+                await ensure247Connection(client, interaction.guildId, { force: true });
+                const card = buildPaleCard('24/7 Voice Session Preserved', [
+                    `${getEmoji('success', client) || '✅'} 24/7 mode is ON, so Sonic has rejoined <#${alwaysOn.twentyfoursevenChannelId}> instead of disconnecting.` ,
+                    'Use /247 OFF first if you want /leave to disconnect Sonic permanently.'
+                ]);
+                return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
+            }
+
+            await player.destroy();
             const card = buildPaleCard('Voice Channel Disconnected', [
-                `${getEmoji('success', client) || '✅'} The playback session has been concluded and I have disconnected from the voice channel. 24/7 mode has also been turned off. Ready to reconnect whenever you need music again.`
+                `${getEmoji('success', client) || '✅'} The playback session has been concluded and Sonic has disconnected from the voice channel.`
             ]);
             return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
         } catch (error) {
