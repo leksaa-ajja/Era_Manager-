@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { getAutoplaySettings } = require('../../mongodb.js');
+const { getAutoplaySettings } = require('../../sqlite.js');
 const { cleanupTrackMessages } = require('../../player.js');
 const { checkVoiceChannel } = require('../../utils/voiceChannelCheck.js');
 const { sendSuccessResponse, handleCommandError, safeDeferReply } = require('../../utils/responseHandler.js');
