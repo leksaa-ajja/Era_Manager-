@@ -26,9 +26,9 @@ module.exports = {
 
             if (!enable) {
                 await set247Settings(interaction.guildId, { enabled: false });
-                const card = buildPaleCard('24/7 Mode Disabled', [
-                    `${success} 24/7 mode is now OFF. Sonic will no longer automatically rejoin the saved voice channel after a disconnect or restart.`,
-                    'Sonic will remain connected until you use /leave, or you can disconnect it normally.'
+                const card = buildPaleCard('247 Mode Disabled', [
+                    `${success} 24/7 mode has been disabled successfully. Sonic will no longer automatically reconnect to the saved voice channel after a disconnect or restart.`,
+                    'Use /247 to enable it again whenever you want.'
                 ]);
                 return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
             }
@@ -50,9 +50,9 @@ module.exports = {
                 voiceChannelId: channelId,
                 textChannelId: interaction.channelId
             });
-            const card = buildPaleCard('24/7 Mode Enabled', [
-                `${success} 24/7 mode is now ON. Sonic will stay in <#${channelId}>.`,
-                'The saved voice channel is stored in SQLite. Sonic will rejoin it after /leave or a bot restart, and will keep doing so until /247 OFF.'
+            const card = buildPaleCard('247 Mode Enabled', [
+                `${success} 24/7 mode has been activated successfully. Sonic will stay connected to <#${channelId}> continuously, allowing instant playback anytime without reconnecting.`,
+                'Your voice channel is saved in SQLite. Sonic will automatically rejoin it after /leave or a bot restart until you turn 247 mode OFF.'
             ]);
             return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
         } catch (error) {
