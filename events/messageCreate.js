@@ -1,4 +1,4 @@
-const { hasPrefixAccess } = require('../sqlite');
+const { hasPrefixAccess, getClaimAccess } = require('../sqlite');
 const { MessageFlags } = require('discord.js');
 const { buildVoiceSessionMismatch } = require('../utils/voiceSessionGuard');
 
@@ -229,7 +229,7 @@ module.exports = async (client, message) => {
         const command = client.commands.get(commandName);
         if (!command) return;
 
-        if (!usedPrefix && !(await hasPrefixAccess(message.guildId, message.author.id))) return;
+        if (!usedPrefix && !(await hasPrefixAccess(message.guildId, message.author.id)) && !getClaimAccess(message.author.id, 'no_prefix')) return;
 
         if (command.ownerOnly) {
             const owners = Array.isArray(client.config.ownerID) ? client.config.ownerID : [];
