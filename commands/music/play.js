@@ -344,11 +344,18 @@ module.exports = {
                 '### Track Enqueued\n' +
                 'Added ' + titleText + ' to the queue\n' +
                 '-# Requested By <@' + interaction.user.id + '> , Duration: \`' + duration + '\` , Position \`\`#' + position + '\`\`';
+            const artwork = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail || addedTrack?.info?.artwork;
+            const enqueuedPayload = {
+                content: enqueuedMessage,
+                allowedMentions: { users: [interaction.user.id] }
+            };
+            if (typeof artwork === 'string' && /^https?:\/\//i.test(artwork)) {
+                enqueuedPayload.embeds = [
+                    new EmbedBuilder().setColor(0x2B2D31).setThumbnail(artwork)
+                ];
+            }
             if (outputChannel?.send) {
-                await outputChannel.send({
-                    content: enqueuedMessage,
-                    allowedMentions: { users: [interaction.user.id] }
-                });
+                await outputChannel.send(enqueuedPayload);
             }
             await interaction.editReply({
                 content: 'Track added to the queue.',
