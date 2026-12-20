@@ -624,7 +624,7 @@ async function initializePlayer(client) {
                             const container = new ContainerBuilder();
                             const section = new (require('discord.js').SectionBuilder)()
                                 .addTextDisplayComponents((textDisplay) => textDisplay.setContent(
-                                    `### Track Enqueued\\nAdded **${linkedTitle}** by **${author}** to the queue.\\n\\n• Requested by **Autoplay**\\n• Duration \`${duration}\`\\n• Position \`#${position}\``
+                                    `### Track Enqueued\nAdded **${linkedTitle}** by **${author}** to the queue.\n\n• Requested by **Autoplay**\n• Duration \`${duration}\`\n• Position \`#${position}\``
                                 ));
                             const thumbnail = /^https?:\/\//i.test(info.thumbnail || '')
                                 ? info.thumbnail
