@@ -623,13 +623,13 @@ async function initializePlayer(client) {
                             const author = String(trackInfo.author || 'Unknown Artist').slice(0, 180);
                             const thumbnail = /^https?:\/\//i.test(trackInfo.thumbnail || '')
                                 ? trackInfo.thumbnail
-                                : (trackInfo.identifier ? \`https://img.youtube.com/vi/\${trackInfo.identifier}/hqdefault.jpg\` : null);
-                            const linkedTitle = trackUrl && /^https?:\/\//i.test(trackUrl) ? \`[\${title}](\${trackUrl})\` : title;
+                                : (trackInfo.identifier ? `https://img.youtube.com/vi/${trackInfo.identifier}/hqdefault.jpg` : null);
+                            const linkedTitle = trackUrl && /^https?:\/\//i.test(trackUrl) ? `[${title}](${trackUrl})` : title;
                             const container = new ContainerBuilder();
                             if (true) {
                                 const section = new (require('discord.js').SectionBuilder)()
                                     .addTextDisplayComponents((textDisplay) => textDisplay.setContent(
-                                        \`### Track Enqueued\nAdded **\${linkedTitle}** by **\${author}** to the queue.\n\n• Requested by **Autoplay**\n• Duration \\\`\${duration}\\\`\n• Position \\\`#\${position}\\\`\`
+                                        `### Track Enqueued\nAdded **${linkedTitle}** by **${author}** to the queue.\n\n• Requested by **Autoplay**\n• Duration `${duration}`\n• Position `#${position}``
                                     ));
                                 if (thumbnail) {
                                     section.setThumbnailAccessory(new (require('discord.js').ThumbnailBuilder)().setURL(thumbnail));
@@ -639,7 +639,7 @@ async function initializePlayer(client) {
                             await channel.send({
                                 components: [container],
                                 flags: MessageFlags.IsComponentsV2
-                            }).catch(error => console.warn(\`[ AUTOPLAY ] Could not send Track Enqueued confirmation: \${error.message}\`));
+                            }).catch(error => console.warn(`[ AUTOPLAY ] Could not send Track Enqueued confirmation: ${error.message}`));
                         }
                     }
 
