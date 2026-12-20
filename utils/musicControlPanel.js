@@ -65,8 +65,7 @@ function buildMusicControlPanel(player) {
     if (thumbnail) nowPlaying.setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbnail));
     container.addSectionComponents(nowPlaying);
     container.addTextDisplayComponents(text => text.setContent(
-      (player.paused ? '⏸️ Paused' : '▶️ Playing') +
-      (player.loop && player.loop !== 'none' ? ' · 🔁 Repeat on' : '')
+      'Use the buttons below to control playback, manage your queue, adjust volume and explore audio effects.'
     ));
   } else {
     container.addTextDisplayComponents(text => text.setContent(
@@ -81,9 +80,9 @@ function buildMusicControlPanel(player) {
 
   const disabled = !active;
   const sections = [
-    ['Playback', groups[0]],
-    ['Queue', groups[1]],
-    ['Volume', groups[2]],
+    ['Playback Controls', groups[0]],
+    ['Queue Controls', groups[1]],
+    ['Volume Controls', groups[2]],
     ['Other Controls', groups[3]]
   ];
 
