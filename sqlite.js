@@ -218,7 +218,17 @@ function saveMusicRequestSetup(guildId, data) {
     .run(String(guildId), String(data.categoryId), String(data.requestChannelId), String(data.panelChannelId), data.panelMessageId ? String(data.panelMessageId) : null);
   return getMusicRequestSetup(guildId);
 }
-function saveMusicControlPanel(guildId, channelId, messageId) {\n  database.prepare('INSERT INTO music_control_panel (guild_id, channel_id, message_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(guild_id) DO UPDATE SET channel_id=excluded.channel_id, message_id=excluded.message_id, created_at=excluded.created_at').run(String(guildId), String(channelId), String(messageId), new Date().toISOString());\n  return getMusicControlPanel(guildId);\n}\nfunction getMusicControlPanel(guildId) {\n  return database.prepare('SELECT guild_id, channel_id, message_id, created_at FROM music_control_panel WHERE guild_id = ?').get(String(guildId)) || null;\n}\nfunction deleteMusicControlPanel(guildId) {\n  return database.prepare('DELETE FROM music_control_panel WHERE guild_id = ?').run(String(guildId)).changes > 0;\n}\nfunction closeDatabase() { database.close(); }
+function saveMusicControlPanel(guildId, channelId, messageId) {
+  database.prepare('INSERT INTO music_control_panel (guild_id, channel_id, message_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(guild_id) DO UPDATE SET channel_id=excluded.channel_id, message_id=excluded.message_id, created_at=excluded.created_at').run(String(guildId), String(channelId), String(messageId), new Date().toISOString());
+  return getMusicControlPanel(guildId);
+}
+function getMusicControlPanel(guildId) {
+  return database.prepare('SELECT guild_id, channel_id, message_id, created_at FROM music_control_panel WHERE guild_id = ?').get(String(guildId)) || null;
+}
+function deleteMusicControlPanel(guildId) {
+  return database.prepare('DELETE FROM music_control_panel WHERE guild_id = ?').run(String(guildId)).changes > 0;
+}
+function closeDatabase() { database.close(); }
 
 module.exports = {
   connectToDatabase, playlistCollection, autoplayCollection,
