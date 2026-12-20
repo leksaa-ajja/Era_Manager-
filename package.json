@@ -32,5 +32,6 @@
     "music-bot",
     "riffy",
     "discord-bot"
-  ]
+  ],
+  "version": "2.2.7"
 }
