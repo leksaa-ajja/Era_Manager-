@@ -6,7 +6,7 @@ const config = require("./config.js");
 const { getEmoji, getButtonEmoji } = require('./UI/emojis/emoji');
 const colors = require('./UI/colors/colors');
 const axios = require('axios');
-const { getAutoplaySettings, playlistCollection, getMusicRequestSetup } = require('./sqlite.js');
+const { getAutoplaySettings, playlistCollection } = require('./sqlite.js');
 const { initializeLavalinkManager, getLavalinkManager } = require('./lavalink.js');
 const { cardFromMessage, safeDeferUpdate } = require('./utils/responseHandler.js');
 const { buildVoiceSessionMismatch } = require('./utils/voiceSessionGuard.js');
@@ -443,20 +443,6 @@ async function initializePlayer(client) {
         const trackUri = track.info.uri;
         const requester = requesters.get(trackUri) || track.info.requester || 'Unknown';
 
-        // Update the saved permanent panel immediately; it must not depend on
-        // the playback text channel being present in the client's cache.
-        if (getMusicRequestSetup(guildId)) {
-            try {
-                const { updateMusicPanelNowPlaying } = require('./commands/music/setup-request');
-                const updated = await updateMusicPanelNowPlaying(client, guildId, track, requester);
-                if (!updated) {
-                    console.warn('[ MUSIC PANEL ] Now Playing update skipped: saved panel message/channel could not be fetched for guild ' + guildId);
-                }
-            } catch (panelError) {
-                console.error('[ MUSIC PANEL ] Could not update Now Playing details:', panelError?.message || panelError);
-            }
-        }
-
         if (!channel) {
             const lang = getLangSync();
             console.error(`[ LAVALINK ] ${lang.console?.player?.channelNotFound?.replace('{guildId}', player.guildId) || `Channel not found for guild ${player.guildId}`}`);
@@ -495,17 +481,6 @@ async function initializePlayer(client) {
         } catch (error) {
             const lang = getLangSync();
             console.error(lang.console?.player?.errorSavingHistory || "Error saving to history:", error);
-        }
-
-        // A persistent control panel is already installed by /setup request.
-        // Do not create a second, temporary now-playing control panel for each track.
-        if (getMusicRequestSetup(guildId)) {
-            // Never send a second Now Playing/player panel into the music channel.
-            await cleanupPreviousTrackMessages(channel, guildId);
-            guildTrackMessages.delete(guildId);
-            nowPlayingMessages.delete(guildId);
-            clearTrackMediaCache(guildId);
-            return;
         }
 
         try {
@@ -656,14 +631,6 @@ async function initializePlayer(client) {
             const hasNextTrack = player.queue.length > 0 || player.loop === "queue" || player.loop === "track" || settings?.autoplay;
             
             if (!hasNextTrack) {
-                if (getMusicRequestSetup(guildId)) {
-                    try {
-                        const { updateMusicPanelNowPlaying } = require('./commands/music/setup-request');
-                        await updateMusicPanelNowPlaying(client, guildId, null, null);
-                    } catch (panelError) {
-                        console.error('[ MUSIC PANEL ] Could not clear Now Playing details:', panelError?.message || panelError);
-                    }
-                }
                 await cleanupTrackMessages(client, player);
             } else {
                 clearTrackMediaCache(guildId);
