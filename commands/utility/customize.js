@@ -169,6 +169,7 @@ function getErrorMessage(error) {
 
 module.exports = {
   data,
+  permissions: PermissionFlagsBits.ManageNicknames,
   run: async (c,i) => {
     if (!i.inGuild()) return reply(i,'Server Only',['Use this command inside a server.']);
     if (!getClaimAccess(i.user.id, 'special')) {
