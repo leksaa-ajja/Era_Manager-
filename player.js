@@ -585,6 +585,47 @@ async function initializePlayer(client) {
                 try {
                     const nextTrack = await player.autoplay(player);
 
+                    // Autoplay recommendations should use the same confirmation
+                    // style as manually requested tracks.
+                    if (nextTrack && channel) {
+                        const autoplayTrack = nextTrack.info ? nextTrack : (player.queue?.[player.queue.length - 1] || player.current);
+                        const info = autoplayTrack?.info || {};
+                        if (info.title) {
+                            const title = String(info.title).slice(0, 180).replace(/\\[/g, '(').replace(/\\]/g, ')');
+                            const author = String(info.author || 'Unknown Artist').slice(0, 180);
+                            const uri = /^https?:\\/\\//i.test(info.uri || '') ? info.uri : null;
+                            const linkedTitle = uri ? `[${title}](${uri})` : title;
+                            const durationMs = Number(info.length || 0);
+                            const totalSeconds = Math.floor(durationMs / 1000);
+                            const hours = Math.floor(totalSeconds / 3600);
+                            const minutes = Math.floor((totalSeconds % 3600) / 60);
+                            const seconds = totalSeconds % 60;
+                            const duration = info.isStream ? 'LIVE' : (durationMs
+                                ? (hours > 0
+                                    ? hours + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0')
+                                    : minutes + ':' + String(seconds).padStart(2, '0'))
+                                : 'Unknown');
+                            const currentOffset = player.current || player.playing ? 1 : 0;
+                            const position = Math.max(1, currentOffset + (player.queue?.length || 0));
+                            const container = new ContainerBuilder();
+                            const section = new (require('discord.js').SectionBuilder)()
+                                .addTextDisplayComponents((textDisplay) => textDisplay.setContent(
+                                    `### Track Enqueued\\nAdded **${linkedTitle}** by **${author}** to the queue.\\n\\n• Requested by **Autoplay**\\n• Duration \`${duration}\`\\n• Position \`#${position}\``
+                                ));
+                            const thumbnail = /^https?:\\/\\//i.test(info.thumbnail || '')
+                                ? info.thumbnail
+                                : (info.identifier ? `https://img.youtube.com/vi/${info.identifier}/hqdefault.jpg` : null);
+                            if (thumbnail) {
+                                section.setThumbnailAccessory(new (require('discord.js').ThumbnailBuilder)().setURL(thumbnail));
+                            }
+                            container.addSectionComponents(section);
+                            await channel.send({
+                                components: [container],
+                                flags: MessageFlags.IsComponentsV2
+                            }).catch(error => console.warn(`[ AUTOPLAY ] Could not send Track Enqueued confirmation: ${error.message}`));
+                        }
+                    }
+
                     if (!nextTrack) {
                         await cleanupTrackMessages(client, player);
                         const lang = await getLang(guildId).catch(() => ({ console: { player: {} } }));
