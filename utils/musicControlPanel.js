@@ -92,7 +92,7 @@ function buildMusicControlPanel(player) {
       .addSeparatorComponents(separator => separator)
       .addTextDisplayComponents(text => text.setContent('### ' + heading))
       .addActionRowComponents(new ActionRowBuilder().addComponents(
-        ...buttons.map(([id, label]) => makeButton(id, label, disabled && id !== 'join'))
+        ...buttons.map(([id, label]) => makeButton(id, label, disabled))
       ));
   }
 
