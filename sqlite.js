@@ -42,6 +42,10 @@ database.exec(`
   );
 `);
 
+// One-time cleanup: discard legacy music-request setup records before the
+// replacement single-panel setup is introduced. Other SQLite data is preserved.
+database.exec('DELETE FROM music_request_setup');
+
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 }
