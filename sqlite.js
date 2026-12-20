@@ -35,7 +35,7 @@ database.exec(`
     panel_channel_id TEXT NOT NULL,
     panel_message_id TEXT
   );
-  CREATE TABLE IF NOT EXISTS access_panel (
+  CREATE TABLE IF NOT EXISTS music_control_panel (\n    guild_id TEXT PRIMARY KEY,\n    channel_id TEXT NOT NULL,\n    message_id TEXT NOT NULL,\n    created_at TEXT NOT NULL\n  );\n  CREATE TABLE IF NOT EXISTS access_panel (
     panel_key TEXT PRIMARY KEY,
     channel_id TEXT NOT NULL,
     message_id TEXT NOT NULL
@@ -218,10 +218,10 @@ function saveMusicRequestSetup(guildId, data) {
     .run(String(guildId), String(data.categoryId), String(data.requestChannelId), String(data.panelChannelId), data.panelMessageId ? String(data.panelMessageId) : null);
   return getMusicRequestSetup(guildId);
 }
-function closeDatabase() { database.close(); }
+function saveMusicControlPanel(guildId, channelId, messageId) {\n  database.prepare('INSERT INTO music_control_panel (guild_id, channel_id, message_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(guild_id) DO UPDATE SET channel_id=excluded.channel_id, message_id=excluded.message_id, created_at=excluded.created_at').run(String(guildId), String(channelId), String(messageId), new Date().toISOString());\n  return getMusicControlPanel(guildId);\n}\nfunction getMusicControlPanel(guildId) {\n  return database.prepare('SELECT guild_id, channel_id, message_id, created_at FROM music_control_panel WHERE guild_id = ?').get(String(guildId)) || null;\n}\nfunction deleteMusicControlPanel(guildId) {\n  return database.prepare('DELETE FROM music_control_panel WHERE guild_id = ?').run(String(guildId)).changes > 0;\n}\nfunction closeDatabase() { database.close(); }
 
 module.exports = {
   connectToDatabase, playlistCollection, autoplayCollection,
   getLanguageCollection, setAutoplaySetting, getAutoplaySettings, set247Settings, get247Settings, getAll247Settings,
-  grantPrefixUser, hasPrefixAccess, getClaimAccess, claimAccess, getAccessPanel, saveAccessPanel, getMusicRequestSetup, saveMusicRequestSetup, closeDatabase, databasePath
+  grantPrefixUser, hasPrefixAccess, getClaimAccess, claimAccess, getAccessPanel, saveAccessPanel, getMusicRequestSetup, saveMusicRequestSetup, saveMusicControlPanel, getMusicControlPanel, deleteMusicControlPanel, closeDatabase, databasePath
 };
