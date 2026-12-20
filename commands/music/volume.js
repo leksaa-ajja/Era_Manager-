@@ -8,10 +8,10 @@ const data = new SlashCommandBuilder()
   .setDescription("Set the volume of the current song")
   .addIntegerOption(option =>
     option.setName("level")
-      .setDescription("Volume level (0-100)")
+      .setDescription("Volume level (0-200)")
       .setRequired(true)
       .setMinValue(0)
-      .setMaxValue(100)
+      .setMaxValue(200)
   );
 
 module.exports = {
@@ -36,7 +36,7 @@ module.exports = {
                 return reply;
             }
 
-            if (volume < 0 || volume > 100) {
+            if (volume < 0 || volume > 200) {
                 return await sendErrorResponse(
                     interaction,
                     t.invalid.title + '\n\n' +
