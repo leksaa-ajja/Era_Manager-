@@ -33,6 +33,12 @@ module.exports = {
             await oldMessage.edit({ components: [buildMusicControlPanel(client.riffy?.players?.get(interaction.guildId))], flags: MessageFlags.IsComponentsV2 });
             return interaction.editReply({ content: 'Updated the existing Sonic control panel. No duplicate panel was created.' });
           }
+          const replacementMessage = await oldChannel.send({
+            components: [buildMusicControlPanel(client.riffy?.players?.get(interaction.guildId))],
+            flags: MessageFlags.IsComponentsV2
+          });
+          saveMusicControlPanel(interaction.guildId, oldChannel.id, replacementMessage.id);
+          return interaction.editReply({ content: 'Restored the panel message in the existing #sonic-control channel. No duplicate channel was created.' });
         }
         deleteMusicControlPanel(interaction.guildId);
       }
