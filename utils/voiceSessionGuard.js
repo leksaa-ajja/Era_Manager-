@@ -13,6 +13,8 @@ async function buildVoiceSessionMismatch(client, interaction, options = {}) {
     if (!interaction?.guildId) return null;
 
     const commandName = String(interaction.commandName || '').toLowerCase();
+    // Relocate must remain usable when the bot has been moved away from its saved 24/7 channel.
+    if (commandName === 'relocate') return null;
     if (!options.force && !MUSIC_COMMANDS.has(commandName)) return null;
 
     const guild = interaction.guild;
