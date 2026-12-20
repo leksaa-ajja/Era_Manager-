@@ -629,7 +629,7 @@ async function initializePlayer(client) {
                             if (true) {
                                 const section = new (require('discord.js').SectionBuilder)()
                                     .addTextDisplayComponents((textDisplay) => textDisplay.setContent(
-                                        `### Track Enqueued\nAdded **${linkedTitle}** by **${author}** to the queue.\n\n• Requested by **Autoplay**\n• Duration `${duration}`\n• Position `#${position}``
+                                        `### Track Enqueued\nAdded **${linkedTitle}** by **${author}** to the queue.\n\n• Requested by **Autoplay**\n• Duration \`${duration}\`\n• Position \`#${position}\``
                                     ));
                                 if (thumbnail) {
                                     section.setThumbnailAccessory(new (require('discord.js').ThumbnailBuilder)().setURL(thumbnail));
