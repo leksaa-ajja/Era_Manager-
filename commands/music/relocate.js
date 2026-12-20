@@ -65,10 +65,20 @@ module.exports = {
 
             let relocated = botMember?.voice?.channelId === voiceChannelId;
             if (!relocated) {
-                // Retry briefly if the automatic 24/7 voice-state handler is already reconnecting.
-                for (let attempt = 0; attempt < 8 && !relocated; attempt++) {
-                    await ensure247Connection(client, interaction.guildId, { force: true });
-                    relocated = await waitForSavedChannel(guild, voiceChannelId, 1800);
+                const player = client.riffy?.players?.get(interaction.guildId);
+                if (player && !player.destroyed && typeof player.setVoiceChannel === 'function') {
+                    // Prefer moving the existing player so its current track and queue are preserved.
+                    await player.setVoiceChannel(voiceChannelId);
+                    if (typeof player.setTextChannel === 'function' && settings.twentyfoursevenTextChannelId) {
+                        await player.setTextChannel(String(settings.twentyfoursevenTextChannelId));
+                    }
+                    relocated = await waitForSavedChannel(guild, voiceChannelId, 10000);
+                } else {
+                    // Retry briefly if the automatic 24/7 voice-state handler is already reconnecting.
+                    for (let attempt = 0; attempt < 8 && !relocated; attempt++) {
+                        await ensure247Connection(client, interaction.guildId, { force: true });
+                        relocated = await waitForSavedChannel(guild, voiceChannelId, 1800);
+                    }
                 }
             }
 
