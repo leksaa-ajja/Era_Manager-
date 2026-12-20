@@ -389,10 +389,10 @@ module.exports = {
                 description: "Stop the current song and destroy the player"
             },
             success: {
-                title: "## ⏹️ Music Stopped",
-                message24_7: "Music stopped. Player kept alive (24/7 mode enabled).",
-                messageNormal: "The music has been stopped and the player has been destroyed.",
-                note: "Use `/play` to start playing music again."
+                title: "## Playback Termination Complete",
+                message24_7: "Playback has been stopped and the queue has been cleared. The player remains available because 24/7 mode is enabled.",
+                messageNormal: "Playback has been stopped, the queue has been cleared, and the music player has been shut down.",
+                note: "Use `/play` to start a new music session."
             },
             errors: {
                 title: "## ❌ Error",
