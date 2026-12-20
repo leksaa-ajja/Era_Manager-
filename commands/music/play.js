@@ -340,34 +340,32 @@ module.exports = {
             const titleText = trackUrl && /^https?:\/\//i.test(trackUrl)
                 ? '**[' + safeTitle + '](' + trackUrl + ')**'
                 : '**' + safeTitle + '**';
-            const enqueuedDescription =
-                '### Track Enqueued\n' +
-                '━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n' +
-                'Added ' + titleText + ' to the queue\n' +
-                '-# Requested By <@' + interaction.user.id + '> , Duration: `' + duration + '` , Position ``#' + position + '``';
-            const artwork = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail || addedTrack?.info?.artwork;
-            const enqueuedEmbed = new EmbedBuilder()
-                .setColor(0xE11D2E)
-                .setDescription(enqueuedDescription);
-            if (typeof artwork === 'string' && /^https?:\/\//i.test(artwork)) {
-                enqueuedEmbed.setThumbnail(artwork);
-            }
-            const enqueuedPayload = {
-                embeds: [enqueuedEmbed],
-                allowedMentions: { users: [interaction.user.id] }
-            };
-            if (outputChannel?.send) {
-                await outputChannel.send(enqueuedPayload);
-            }
-            await interaction.editReply({
-                content: 'Track added to the queue.',
-                components: [],
-                embeds: []
+            const successTitle = isPlaylist ? t.success.titlePlaylist : t.success.titleTrack;
+            const titleIcon = isPlaylist ? (getEmoji('playlist') || '📚') : (getEmoji('music') || '🎵');
+            const addedIcon = isPlaylist ? (getEmoji('playlist') || '📚') : (getEmoji('success') || '✅');
+            const statusIcon = player.playing ? (getEmoji('play') || '▶️') : (getEmoji('pause') || '⏸️');
+            const statusText = stripLeadingIcons(player.playing ? t.success.nowPlaying : t.success.queueReady);
+            const successContainer = buildPaleCard(
+                `${titleIcon} ${sanitizeTitle(successTitle, 'Play')}`,
+                [
+                    `### ${addedIcon} Added` + '\n' +
+                    (isPlaylist
+                        ? t.success.playlistAdded.replace('{count}', queuedTracks)
+                        : t.success.trackAdded),
+                    `### ${statusIcon} Status` + '\n' +
+                    statusText
+                ]
+            );
+
+            const message = await interaction.editReply({
+                components: [successContainer],
+                flags: MessageFlags.IsComponentsV2,
+                fetchReply: true
             });
-            const response = await interaction.fetchReply?.().catch(() => null);
-            if (response && !response.flags?.has?.(MessageFlags.Ephemeral)) {
-                setTimeout(() => response.delete().catch(() => {}), 2500);
-            }
+
+            setTimeout(() => {
+                message.delete().catch(() => {});
+            }, 3000);
 
         } catch (error) {
             if (typeof cleanupUnstartedPlayer === 'function') {
