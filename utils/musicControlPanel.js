@@ -53,7 +53,8 @@ function buildMusicControlPanel(player) {
   box.addActionRowComponents(new ActionRowBuilder().addComponents(...groups[2].map(([id,label]) => makeButton(id,label,!active))));
   box.addSeparatorComponents(s => s).addTextDisplayComponents(t => t.setContent('### Other Controls'));
   box.addActionRowComponents(new ActionRowBuilder().addComponents(...groups[3].map(([id,label]) => makeButton(id,label,activeOrJoin(id)))));
-  if (active) box.addTextDisplayComponents(t => t.setContent('Use the controls below to manage playback, your queue, volume and audio effects.'));\n  box.addSeparatorComponents(s => s).addTextDisplayComponents(t => t.setContent('*Your music, your space · Open Web Player*'));
+  if (active) box.addTextDisplayComponents(t => t.setContent('Use the controls below to manage playback, your queue, volume and audio effects.'));
+  box.addSeparatorComponents(s => s).addTextDisplayComponents(t => t.setContent('*Your music, your space · Open Web Player*'));
   return box;
 }
 async function refreshMusicControlPanel(client, guildId, playerOverride = null) {
