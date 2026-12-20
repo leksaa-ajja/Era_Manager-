@@ -333,10 +333,10 @@ module.exports = {
                         : minutes + ':' + String(seconds).padStart(2, '0'))
                     : 'Unknown');
             const position = Math.max(1, player.queue.length);
-            const title = String(trackInfo.title || query).slice(0, 180).replace(/\\[/g, '(').replace(/\\]/g, ')');
+            const title = String(trackInfo.title || query).slice(0, 180).replace(/\[/g, '(').replace(/\]/g, ')');
             const trackUrl = trackInfo.uri;
             const author = String(trackInfo.author || 'Unknown Artist').slice(0, 180);
-            const thumbnail = /^https?:\\/\\//i.test(trackInfo.thumbnail || '')
+            const thumbnail = /^https?:\/\//i.test(trackInfo.thumbnail || '')
                 ? trackInfo.thumbnail
                 : (trackInfo.identifier ? `https://img.youtube.com/vi/${trackInfo.identifier}/hqdefault.jpg` : null);
             const container = new (require('discord.js').ContainerBuilder)();
@@ -344,16 +344,16 @@ module.exports = {
                 const addedCount = queuedTracks || (tracksToQueue.length ? Math.min(tracksToQueue.length, maxTracks) : 0);
                 const firstPosition = Math.max(1, player.queue.length - addedCount + 1);
                 const playlistName = String(trackInfo.playlistName || 'Playlist').slice(0, 100);
-                const playlistUrl = /^https?:\\/\\//i.test(query) ? query : null;
+                const playlistUrl = /^https?:\/\//i.test(query) ? query : null;
                 const playlistLabel = playlistUrl ? `[${playlistName}](${playlistUrl})` : playlistName;
                 container.addTextDisplayComponents((textDisplay) => textDisplay.setContent(
-                    `### Playlist Enqueued\\nAdded playlist **${playlistLabel}** with **${addedCount}** tracks to the queue.\\n\\n• Requested by <@${interaction.user.id}>\\n• Position \`#${firstPosition} - #${player.queue.length}\``
+                    `### Playlist Enqueued\nAdded playlist **${playlistLabel}** with **${addedCount}** tracks to the queue.\n\n• Requested by <@${interaction.user.id}>\n• Position \`#${firstPosition} - #${player.queue.length}\``
                 ));
             } else {
-                const linkedTitle = trackUrl && /^https?:\\/\\//i.test(trackUrl) ? `[${title}](${trackUrl})` : title;
+                const linkedTitle = trackUrl && /^https?:\/\//i.test(trackUrl) ? `[${title}](${trackUrl})` : title;
                 const section = new (require('discord.js').SectionBuilder)()
                     .addTextDisplayComponents((textDisplay) => textDisplay.setContent(
-                        `### Track Enqueued\\nAdded **${linkedTitle}** by **${author}** to the queue.\\n\\n• Requested by <@${interaction.user.id}>\\n• Duration \`${duration}\`\\n• Position \`#${position}\``
+                        `### Track Enqueued\nAdded **${linkedTitle}** by **${author}** to the queue.\n\n• Requested by <@${interaction.user.id}>\n• Duration \`${duration}\`\n• Position \`#${position}\``
                     ));
                 if (thumbnail) {
                     section.setThumbnailAccessory(new (require('discord.js').ThumbnailBuilder)().setURL(thumbnail));
