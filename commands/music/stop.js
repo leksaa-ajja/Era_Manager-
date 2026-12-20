@@ -49,7 +49,7 @@ module.exports = {
             return await sendSuccessResponse(
                 interaction,
                 t.success.title + '\n\n' +
-                (is24_7 ? t.success.message24_7 : t.success.messageNormal) + '\n' +
+                (is24_7 ? t.success.message24_7 : t.success.messageNormal) + '\n\n' +
                 t.success.note
             );
 
