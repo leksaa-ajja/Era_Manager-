@@ -69,12 +69,8 @@ function buildMusicControlPanel(player) {
     ));
   } else {
     container.addTextDisplayComponents(text => text.setContent(
-      '### ' + emoji('music') + ' No Active Music Session\n' +
-      'You can add songs by using the search command, a song link, or the play command.\n\n' +
-      '**Quick Start**\n' +
-      '• Use **/play** followed by a song name or link.\n' +
-      '• Use **/search** to find a track.\n' +
-      '• Use **/queue** to view upcoming songs.'
+      'You can add songs by using **/play** with a song name or link, or use **/search** to find music.\\n' +
+      'Use **/queue** to view upcoming tracks.'
     ));
   }
 
