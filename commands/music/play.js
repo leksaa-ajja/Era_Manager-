@@ -332,7 +332,9 @@ module.exports = {
                         ? hours + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0')
                         : minutes + ':' + String(seconds).padStart(2, '0'))
                     : 'Unknown');
-            const position = Math.max(1, player.queue.length);
+            // Count the currently playing track as position #1.
+            const currentOffset = player.current || player.playing ? 1 : 0;
+            const position = Math.max(1, currentOffset + player.queue.length);
             const title = String(trackInfo.title || query).slice(0, 180).replace(/\[/g, '(').replace(/\]/g, ')');
             const trackUrl = trackInfo.uri;
             const author = String(trackInfo.author || 'Unknown Artist').slice(0, 180);
@@ -342,12 +344,12 @@ module.exports = {
             const container = new (require('discord.js').ContainerBuilder)();
             if (isPlaylist) {
                 const addedCount = queuedTracks || (tracksToQueue.length ? Math.min(tracksToQueue.length, maxTracks) : 0);
-                const firstPosition = Math.max(1, player.queue.length - addedCount + 1);
+                const firstPosition = Math.max(1, currentOffset + player.queue.length - addedCount + 1);
                 const playlistName = String(trackInfo.playlistName || 'Playlist').slice(0, 100);
                 const playlistUrl = /^https?:\/\//i.test(query) ? query : null;
                 const playlistLabel = playlistUrl ? `[${playlistName}](${playlistUrl})` : playlistName;
                 container.addTextDisplayComponents((textDisplay) => textDisplay.setContent(
-                    `### Playlist Enqueued\nAdded playlist **${playlistLabel}** with **${addedCount}** tracks to the queue.\n\n• Requested by <@${interaction.user.id}>\n• Position \`#${firstPosition} - #${player.queue.length}\``
+                    `### Playlist Enqueued\nAdded playlist **${playlistLabel}** with **${addedCount}** tracks to the queue.\n\n• Requested by <@${interaction.user.id}>\n• Position \`#${firstPosition} - #${currentOffset + player.queue.length}\``
                 ));
             } else {
                 const linkedTitle = trackUrl && /^https?:\/\//i.test(trackUrl) ? `[${title}](${trackUrl})` : title;
