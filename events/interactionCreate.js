@@ -6,7 +6,7 @@ const colors = require('../UI/colors/colors');
 const { getLang, getLangSync } = require('../utils/languageLoader.js');
 const { safeDeferUpdate } = require('../utils/responseHandler');
 const { buildVoiceSessionMismatch } = require('../utils/voiceSessionGuard');
-const { claimAccess, getClaimAccess, getMusicRequestSetup, playlistCollection } = require('../sqlite');
+const { claimAccess, getClaimAccess, getMusicControlPanel, playlistCollection } = require('../sqlite');
 
 const SONIC_FILTER_OPTIONS = [
   { label: 'Karaoke', value: 'karaoke' },
@@ -100,15 +100,15 @@ module.exports = async (client, interaction) => {
 
    
     if (interaction.isStringSelectMenu() && interaction.customId === 'sonic_music_filter') {
-      const setup = getMusicRequestSetup(interaction.guildId);
-      if (!setup || interaction.channelId !== setup.panel_channel_id) {
-        return interaction.reply({ content: 'This Sonic control panel is not configured here. Ask an administrator to run /setup-request.', flags: MessageFlags.Ephemeral });
+      const setup = getMusicControlPanel(interaction.guildId);
+      if (!setup || interaction.channelId !== setup.channel_id) {
+        return interaction.reply({ content: 'This Sonic control panel is not configured here. Ask an administrator to run /setup.', flags: MessageFlags.Ephemeral });
       }
       const voiceMismatch = await buildVoiceSessionMismatch(client, interaction);
       if (voiceMismatch) return interaction.reply({ ...voiceMismatch, flags: MessageFlags.Ephemeral });
       const player = client.riffy?.players?.get(interaction.guildId);
       if (!player || player.destroyed) {
-        return interaction.reply({ content: 'No active music player. Add a song in <#' + setup.request_channel_id + '> first.', flags: MessageFlags.Ephemeral });
+        return interaction.reply({ content: 'No active music player. Add a song in <#' + setup.channel_id + '> first.', flags: MessageFlags.Ephemeral });
       }
       await interaction.deferUpdate();
       const selected = interaction.values?.[0];
@@ -123,7 +123,7 @@ module.exports = async (client, interaction) => {
           return;
         }
         const label = SONIC_FILTER_OPTIONS.find(item => item.value === selected)?.label || selected;
-        await interaction.followUp({ content: '🎛️ **' + label + '** filter applied successfully.', flags: MessageFlags.Ephemeral });
+        await interaction.followUp({ content: '🎛️ **' + label + '** filter applied successfully.', flags: MessageFlags.Ephemeral });\n        await require('../utils/musicControlPanel').refreshMusicControlPanel(client, interaction.guildId, player).catch(() => {});
       } catch (error) {
         console.error('[ MUSIC PANEL ] Filter mixer failed:', error);
         await interaction.followUp({ content: 'Could not apply that filter. Check Lavalink and try again.', flags: MessageFlags.Ephemeral });
@@ -132,9 +132,9 @@ module.exports = async (client, interaction) => {
     }
 
     if (interaction.isButton() && interaction.customId.startsWith('sonic_music:')) {
-      const setup = getMusicRequestSetup(interaction.guildId);
-      if (!setup || interaction.channelId !== setup.panel_channel_id) {
-        return interaction.reply({ content: 'This Sonic control panel is not configured here. Ask an administrator to run /setup-request.', flags: MessageFlags.Ephemeral });
+      const setup = getMusicControlPanel(interaction.guildId);
+      if (!setup || interaction.channelId !== setup.channel_id) {
+        return interaction.reply({ content: 'This Sonic control panel is not configured here. Ask an administrator to run /setup.', flags: MessageFlags.Ephemeral });
       }
       const action = interaction.customId.split(':')[1];
       const player = client.riffy?.players?.get(interaction.guildId);
@@ -146,12 +146,12 @@ module.exports = async (client, interaction) => {
         if (player && !player.destroyed) {
           player.setVoiceChannel?.(voiceChannel.id);
         } else {
-          client.riffy.createConnection({ guildId: interaction.guildId, voiceChannel: voiceChannel.id, textChannel: setup.request_channel_id, deaf: true });
+          client.riffy.createConnection({ guildId: interaction.guildId, voiceChannel: voiceChannel.id, textChannel: setup.channel_id, deaf: true });
         }
         return interaction.reply({ content: 'Joined ' + voiceChannel + '.', flags: MessageFlags.Ephemeral });
       }
       if (!player || player.destroyed) {
-        return interaction.reply({ content: 'No active music player. Add a song in <#' + setup.request_channel_id + '> first.', flags: MessageFlags.Ephemeral });
+        return interaction.reply({ content: 'No active music player. Add a song in <#' + setup.channel_id + '> first.', flags: MessageFlags.Ephemeral });
       }
       if (action === 'filters') {
         const menu = new StringSelectMenuBuilder()
@@ -237,7 +237,7 @@ module.exports = async (client, interaction) => {
             await notify('Playback stopped and the queue cleared.');
             break;
           case 'add':
-            await notify('Use /play or ?play in <#' + setup.request_channel_id + '> to add a song.');
+            await notify('Use /play or ?play in <#' + setup.channel_id + '> to add a song.');
             break;
           case 'favorite': {
             const track = player.current?.info;
