@@ -105,6 +105,10 @@ function createMessageInteraction(client, message, command, args) {
         deferred: false,
         isChatInputCommand: () => true,
         isRepliable: () => true,
+        inGuild: () => Boolean(message.guild),
+        isButton: () => false,
+        isStringSelectMenu: () => false,
+        isModalSubmit: () => false,
         options: buildOptions(command, args, message),
         deferReply: async () => { interaction.deferred = true; return interaction; },
         reply: async payload => {
