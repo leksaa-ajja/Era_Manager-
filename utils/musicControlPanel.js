@@ -24,7 +24,7 @@ function buildMusicControlPanel(player) {
   const active = Boolean(player && !player.destroyed && player.current?.info);
   const info = active ? player.current.info : null;
   const icon = key => getEmoji(key) || '';
-  const box = new ContainerBuilder().addTextDisplayComponents(t => t.setContent('## ' + icon('music') + ' Sonic Control Panel')).addSeparatorComponents(s => s);
+  const box = new ContainerBuilder().addTextDisplayComponents(t => t.setContent('## Control Panel')).addSeparatorComponents(s => s);
   if (active) {
     const title = String(info.title || 'Unknown Track').slice(0, 180);
     const uri = /^https?:\/\//i.test(info.uri || '') ? info.uri : null;
@@ -44,7 +44,7 @@ function buildMusicControlPanel(player) {
       '**Quick Start**\n• /play name — play a song or link\n• /queue — view upcoming tracks\n• /search — search for music'
     ));
   }
-  const activeOrJoin = (id) => !active && id !== 'join';
+  const activeOrJoin = () => !active;
   box.addSeparatorComponents(s => s).addTextDisplayComponents(t => t.setContent('### Playback Controls'));
   box.addActionRowComponents(new ActionRowBuilder().addComponents(...groups[0].map(([id,label]) => makeButton(id,label,activeOrJoin(id)))));
   box.addSeparatorComponents(s => s).addTextDisplayComponents(t => t.setContent('### Queue Controls'));
