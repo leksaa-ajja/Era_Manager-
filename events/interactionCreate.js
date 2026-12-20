@@ -123,7 +123,8 @@ module.exports = async (client, interaction) => {
           return;
         }
         const label = SONIC_FILTER_OPTIONS.find(item => item.value === selected)?.label || selected;
-        await interaction.followUp({ content: '🎛️ **' + label + '** filter applied successfully.', flags: MessageFlags.Ephemeral });\n        await require('../utils/musicControlPanel').refreshMusicControlPanel(client, interaction.guildId, player).catch(() => {});
+        await interaction.followUp({ content: '🎛️ **' + label + '** filter applied successfully.', flags: MessageFlags.Ephemeral });
+        await require('../utils/musicControlPanel').refreshMusicControlPanel(client, interaction.guildId, player).catch(() => {});
       } catch (error) {
         console.error('[ MUSIC PANEL ] Filter mixer failed:', error);
         await interaction.followUp({ content: 'Could not apply that filter. Check Lavalink and try again.', flags: MessageFlags.Ephemeral });
