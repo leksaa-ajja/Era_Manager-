@@ -583,28 +583,42 @@ async function initializePlayer(client) {
                 await cleanupPreviousTrackMessages(channel, guildId);
                 
                 try {
-                    const nextTrack = await player.autoplay(player);
+                    const queueLengthBeforeAutoplay = player.queue?.length || 0;
+                    const currentUriBeforeAutoplay = player.current?.info?.uri || null;
+                    let nextTrack = await player.autoplay(player);
 
-                    // Autoplay recommendations should use the same confirmation
-                    // style as manually requested tracks.
+                    // Riffy versions differ: autoplay may return the track or only add it to the queue.
+                    if (!nextTrack?.info) {
+                        const newlyQueuedTrack = (player.queue?.length || 0) > queueLengthBeforeAutoplay
+                            ? player.queue[player.queue.length - 1]
+                            : null;
+                        const changedCurrentTrack = player.current?.info?.uri &&
+                            player.current.info.uri !== currentUriBeforeAutoplay
+                            ? player.current
+                            : null;
+                        nextTrack = newlyQueuedTrack || changedCurrentTrack || null;
+                    }
+
+                    // Keep autoplay confirmations identical to manual Track Enqueued replies.
                     if (nextTrack && channel) {
-                        const autoplayTrack = nextTrack.info ? nextTrack : (player.queue?.[player.queue.length - 1] || player.current);
-                        const info = autoplayTrack?.info || {};
+                        const info = nextTrack.info || {};
                         if (info.title) {
-                            const title = String(info.title).slice(0, 180).replace(/\[/g, '(').replace(/\]/g, ')');
+                            const title = String(info.title).slice(0, 180).replace(/\\[/g, '(').replace(/\\]/g, ')');
                             const author = String(info.author || 'Unknown Artist').slice(0, 180);
-                            const uri = /^https?:\/\//i.test(info.uri || '') ? info.uri : null;
-                            const linkedTitle = uri ? `[${title}](${uri})` : title;
+                            const trackUrl = /^https?:\\/\\//i.test(info.uri || '') ? info.uri : null;
+                            const linkedTitle = trackUrl ? `[${title}](${trackUrl})` : title;
                             const durationMs = Number(info.length || 0);
                             const totalSeconds = Math.floor(durationMs / 1000);
                             const hours = Math.floor(totalSeconds / 3600);
                             const minutes = Math.floor((totalSeconds % 3600) / 60);
                             const seconds = totalSeconds % 60;
-                            const duration = info.isStream ? 'LIVE' : (durationMs
-                                ? (hours > 0
-                                    ? hours + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0')
-                                    : minutes + ':' + String(seconds).padStart(2, '0'))
-                                : 'Unknown');
+                            const duration = info.isStream
+                                ? 'LIVE'
+                                : (durationMs
+                                    ? (hours > 0
+                                        ? hours + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0')
+                                        : minutes + ':' + String(seconds).padStart(2, '0'))
+                                    : 'Unknown');
                             const currentOffset = player.current || player.playing ? 1 : 0;
                             const position = Math.max(1, currentOffset + (player.queue?.length || 0));
                             const container = new ContainerBuilder();
@@ -612,7 +626,7 @@ async function initializePlayer(client) {
                                 .addTextDisplayComponents((textDisplay) => textDisplay.setContent(
                                     `### Track Enqueued\\nAdded **${linkedTitle}** by **${author}** to the queue.\\n\\n• Requested by **Autoplay**\\n• Duration \`${duration}\`\\n• Position \`#${position}\``
                                 ));
-                            const thumbnail = /^https?:\/\//i.test(info.thumbnail || '')
+                            const thumbnail = /^https?:\\/\\//i.test(info.thumbnail || '')
                                 ? info.thumbnail
                                 : (info.identifier ? `https://img.youtube.com/vi/${info.identifier}/hqdefault.jpg` : null);
                             if (thumbnail) {
