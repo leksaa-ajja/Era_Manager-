@@ -484,98 +484,13 @@ async function initializePlayer(client) {
         }
 
         try {
+            // Sonic intentionally uses the command's Track Enqueued confirmation only.
+            // Remove any older Now Playing control card and do not publish another panel.
             await cleanupPreviousTrackMessages(channel, guildId);
-            
-            await new Promise(resolve => setTimeout(resolve, 500));
-            const canAttachFiles = channel.permissionsFor(channel.guild.members.me)?.has(PermissionsBitField.Flags.AttachFiles);
-            
-            let attachment = null;
-            let cardBufferForCache = null;
-
-            if (useGeneratedSongCard) {
-                // Extract YouTube ID from track URI for better thumbnail fetching
-                let thumbnailURL = track.info.thumbnail || '';
-                const trackUri = track.info.uri || '';
-                
-                // If thumbnail is missing or invalid, try to extract from URI
-                if ((!thumbnailURL || !thumbnailURL.startsWith('http')) && trackUri) {
-                    // Pass the URI so we can extract YouTube ID from it
-                    thumbnailURL = trackUri;
-                }
-                
-                try {
-                    const cardBuffer = await musicCard.generateCard({
-                        thumbnailURL: thumbnailURL,
-                        trackURI: trackUri, // Pass URI separately for YouTube ID extraction
-                        songTitle: track.info.title,
-                        songArtist: track.info.author || 'Unknown Artist',
-                        trackRequester: requester,
-                        isPlaying: true,
-                        showVisualizer: config.showVisualizer !== false,
-                        currentPositionMs: 0,
-                        totalDurationMs: track.info.length || 0,
-                    });
-                    if (cardBuffer && cardBuffer.length > 0) {
-                        cardBufferForCache = cardBuffer;
-                        attachment = new AttachmentBuilder(cardBuffer, { name: 'song-banner.png' });
-                    }
-                } catch (error) {
-                    const langSync = getLangSync();
-                    console.warn(langSync.console?.player?.errorMusicCard?.replace('{message}', error.message) || `Music card render failed, sending embed without card: ${error.message}`);
-                }
-            }
-
-            const commandMentionMap = await getCommandMentionMap(client);
-            const actionRows = buildPlayerActionRows(player.paused, player.loop, guildActiveFilter.get(guildId) || null);
-            const nowPlayingContainer = buildNowPlayingContainer(
-                track,
-                requester,
-                t,
-                config.showProgressBar !== false ? createProgressBar(0, track.info.length) : null,
-                0,
-                attachment && canAttachFiles ? 'attachment://song-banner.png' : null,
-                actionRows,
-                { paused: player.paused, loop: player.loop, currentPosition: 0, queueLength: player.queue.length, commandMentionMap }
-            );
-            const components = [nowPlayingContainer];
-
-            const message = await sendMessageWithPermissionsCheck(channel, components, canAttachFiles ? attachment : null);
-            
-            if (!message) {
-                const langSync = getLangSync();
-                console.error(langSync.console?.player?.errorSendingEmbed?.replace('{guildId}', guildId) || `Failed to send embed for track ${track.info.title} in guild ${guildId}`);
-                return;
-            }
-
-            const sentMediaUrl = message.attachments?.first()?.url || null;
-            if (sentMediaUrl || cardBufferForCache) {
-                setTrackMediaCache(guildId, track.info.uri, sentMediaUrl, cardBufferForCache);
-            } else {
-                clearTrackMediaCache(guildId);
-            }
-            
-            if (!guildTrackMessages.has(guildId)) {
-                guildTrackMessages.set(guildId, []);
-            }
-            guildTrackMessages.get(guildId).push({
-                messageId: message.id,
-                channelId: channel.id,
-                type: 'track'
-            });
-
-            nowPlayingMessages.set(guildId, {
-                messageId: message.id,
-                channelId: channel.id,
-                player: player,
-                trackUri: track.info.uri
-            });
-
-            const intervalId = startProgressUpdates(client, guildId, message, player, track);
-            if (intervalId) {
-                progressUpdateIntervals.set(guildId, intervalId);
-            }
-
-            const collector = setupCollector(client, player, channel, message);
+            nowPlayingMessages.delete(guildId);
+            clearProgressUpdates(guildId);
+            clearTrackMediaCache(guildId);
+            return;
 
         } catch (error) {
             const langSync = getLangSync();
