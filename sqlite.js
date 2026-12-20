@@ -28,12 +28,6 @@ database.exec(`
     PRIMARY KEY (user_id, access_type)
   );
   CREATE INDEX IF NOT EXISTS idx_user_access_expiry ON user_access(expires_at);
-  CREATE TABLE IF NOT EXISTS music_control_panel (
-    guild_id TEXT PRIMARY KEY,
-    channel_id TEXT NOT NULL,
-    message_id TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
   CREATE TABLE IF NOT EXISTS access_panel (
     panel_key TEXT PRIMARY KEY,
     channel_id TEXT NOT NULL,
@@ -41,8 +35,8 @@ database.exec(`
   );
 `);
 
-// One-time cleanup: discard legacy music-request setup records before the
-// replacement single-panel setup is introduced. Other SQLite data is preserved.
+// Remove persisted records from the retired music control-panel setup.
+database.exec('DROP TABLE IF EXISTS music_control_panel');
 database.exec('DROP TABLE IF EXISTS music_request_setup');
 
 function clone(value) {
@@ -207,20 +201,10 @@ function getAccessPanel() {
 function saveAccessPanel(channelId, messageId) {
   database.prepare("INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES ('main', ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id").run(String(channelId), String(messageId));
 }
-function saveMusicControlPanel(guildId, channelId, messageId) {
-  database.prepare('INSERT INTO music_control_panel (guild_id, channel_id, message_id, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(guild_id) DO UPDATE SET channel_id=excluded.channel_id, message_id=excluded.message_id, created_at=excluded.created_at').run(String(guildId), String(channelId), String(messageId), new Date().toISOString());
-  return getMusicControlPanel(guildId);
-}
-function getMusicControlPanel(guildId) {
-  return database.prepare('SELECT guild_id, channel_id, message_id, created_at FROM music_control_panel WHERE guild_id = ?').get(String(guildId)) || null;
-}
-function deleteMusicControlPanel(guildId) {
-  return database.prepare('DELETE FROM music_control_panel WHERE guild_id = ?').run(String(guildId)).changes > 0;
-}
 function closeDatabase() { database.close(); }
 
 module.exports = {
   connectToDatabase, playlistCollection, autoplayCollection,
   getLanguageCollection, setAutoplaySetting, getAutoplaySettings, set247Settings, get247Settings, getAll247Settings,
-  grantPrefixUser, hasPrefixAccess, getClaimAccess, claimAccess, getAccessPanel, saveAccessPanel, saveMusicControlPanel, getMusicControlPanel, deleteMusicControlPanel, closeDatabase, databasePath
+  grantPrefixUser, hasPrefixAccess, getClaimAccess, claimAccess, getAccessPanel, saveAccessPanel, closeDatabase, databasePath
 };
