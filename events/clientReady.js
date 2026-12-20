@@ -67,6 +67,5 @@ module.exports = async (client) => {
 
     client.errorLog = config.errorLog;
     await publishAccessPanel(client).catch(error => console.error('[ ACCESS PANEL ] Publish failed:', error));
-    await require('../commands/music/setup-request').restoreMusicPanels(client).catch(error => console.error('[ MUSIC PANEL ] Startup restore failed:', error));
 };
 
