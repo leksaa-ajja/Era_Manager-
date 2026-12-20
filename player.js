@@ -434,7 +434,7 @@ async function initializePlayer(client) {
             return;
         }
 
-        if (client.statusManager && track.info.title) {
+        setTimeout(() => require('./utils/musicControlPanel').refreshMusicControlPanel(client, player.guildId).catch(() => {}), 250);\n\n        if (client.statusManager && track.info.title) {
             await client.statusManager.onTrackStart(player.guildId).catch(() => {});
         }
 
