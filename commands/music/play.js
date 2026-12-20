@@ -340,23 +340,20 @@ module.exports = {
             const titleText = trackUrl && /^https?:\/\//i.test(trackUrl)
                 ? '**[' + safeTitle + '](' + trackUrl + ')**'
                 : '**' + safeTitle + '**';
-            const enqueuedDescription =
+            const enqueuedMessage =
                 '### Track Enqueued\n' +
-                '━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n' +
                 'Added ' + titleText + ' to the queue\n' +
                 '-# Requested By <@' + interaction.user.id + '> , Duration: `' + duration + '` , Position ``#' + position + '``';
             const artwork = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail || addedTrack?.info?.artwork;
-            const embedColor = Number.parseInt(String(config.embedColor || '#D4AF37').replace('#', ''), 16);
-            const enqueuedEmbed = new EmbedBuilder()
-                .setColor(Number.isFinite(embedColor) ? embedColor : 0xD4AF37)
-                .setDescription(enqueuedDescription);
-            if (typeof artwork === 'string' && /^https?:\/\//i.test(artwork)) {
-                enqueuedEmbed.setThumbnail(artwork);
-            }
             const enqueuedPayload = {
-                embeds: [enqueuedEmbed],
+                content: enqueuedMessage,
                 allowedMentions: { users: [interaction.user.id] }
             };
+            if (typeof artwork === 'string' && /^https?:\/\//i.test(artwork)) {
+                enqueuedPayload.embeds = [
+                    new EmbedBuilder().setThumbnail(artwork)
+                ];
+            }
             if (outputChannel?.send) {
                 await outputChannel.send(enqueuedPayload);
             }
