@@ -346,9 +346,8 @@ module.exports = {
                 'Added ' + titleText + ' to the queue\n' +
                 '-# Requested By <@' + interaction.user.id + '> , Duration: `' + duration + '` , Position ``#' + position + '``';
             const artwork = addedTrack?.info?.artworkUrl || addedTrack?.info?.thumbnail || addedTrack?.info?.artwork;
-            const embedColor = Number.parseInt(String(config.embedColor || '#D4AF37').replace('#', ''), 16);
             const enqueuedEmbed = new EmbedBuilder()
-                .setColor(Number.isFinite(embedColor) ? embedColor : 0xD4AF37)
+                .setColor(0xE11D2E)
                 .setDescription(enqueuedDescription);
             if (typeof artwork === 'string' && /^https?:\/\//i.test(artwork)) {
                 enqueuedEmbed.setThumbnail(artwork);
