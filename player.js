@@ -605,7 +605,7 @@ async function initializePlayer(client) {
                         if (info.title) {
                             const title = String(info.title).slice(0, 180).replace(/\\[/g, '(').replace(/\\]/g, ')');
                             const author = String(info.author || 'Unknown Artist').slice(0, 180);
-                            const trackUrl = /^https?:\\/\\//i.test(info.uri || '') ? info.uri : null;
+                            const trackUrl = /^https?:\/\//i.test(info.uri || '') ? info.uri : null;
                             const linkedTitle = trackUrl ? `[${title}](${trackUrl})` : title;
                             const durationMs = Number(info.length || 0);
                             const totalSeconds = Math.floor(durationMs / 1000);
@@ -626,7 +626,7 @@ async function initializePlayer(client) {
                                 .addTextDisplayComponents((textDisplay) => textDisplay.setContent(
                                     `### Track Enqueued\\nAdded **${linkedTitle}** by **${author}** to the queue.\\n\\n• Requested by **Autoplay**\\n• Duration \`${duration}\`\\n• Position \`#${position}\``
                                 ));
-                            const thumbnail = /^https?:\\/\\//i.test(info.thumbnail || '')
+                            const thumbnail = /^https?:\/\//i.test(info.thumbnail || '')
                                 ? info.thumbnail
                                 : (info.identifier ? `https://img.youtube.com/vi/${info.identifier}/hqdefault.jpg` : null);
                             if (thumbnail) {
