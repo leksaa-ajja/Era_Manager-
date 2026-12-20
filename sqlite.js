@@ -35,7 +35,13 @@ database.exec(`
     panel_channel_id TEXT NOT NULL,
     panel_message_id TEXT
   );
-  CREATE TABLE IF NOT EXISTS music_control_panel (\n    guild_id TEXT PRIMARY KEY,\n    channel_id TEXT NOT NULL,\n    message_id TEXT NOT NULL,\n    created_at TEXT NOT NULL\n  );\n  CREATE TABLE IF NOT EXISTS access_panel (
+  CREATE TABLE IF NOT EXISTS music_control_panel (
+    guild_id TEXT PRIMARY KEY,
+    channel_id TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS access_panel (
     panel_key TEXT PRIMARY KEY,
     channel_id TEXT NOT NULL,
     message_id TEXT NOT NULL
