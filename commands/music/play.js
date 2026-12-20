@@ -318,54 +318,55 @@ module.exports = {
                 );
             }
 
-            const outputChannel = interaction.channel;
             const addedTrack = player.queue?.length ? player.queue[player.queue.length - 1] : (player.current || null);
-            const durationMs = Number(addedTrack?.info?.length || 0);
-            const duration = durationMs
-                ? (() => {
-                    const totalSeconds = Math.floor(durationMs / 1000);
-                    const hours = Math.floor(totalSeconds / 3600);
-                    const minutes = Math.floor((totalSeconds % 3600) / 60);
-                    const seconds = totalSeconds % 60;
-                    return hours > 0
+            const trackInfo = addedTrack?.info || {};
+            const durationMs = Number(trackInfo.length || 0);
+            const totalSeconds = Math.floor(durationMs / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            const duration = trackInfo.isStream
+                ? 'LIVE'
+                : (durationMs
+                    ? (hours > 0
                         ? hours + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0')
-                        : minutes + ':' + String(seconds).padStart(2, '0');
-                })()
-                : 'Unknown';
-            const isCurrentTrack = Boolean(addedTrack?.info?.uri && player.current?.info?.uri === addedTrack.info.uri);
-            const position = isCurrentTrack ? 1 : Math.max(1, player.queue.length);
-            const title = String(addedTrack?.info?.title || query).slice(0, 180);
-            const trackUrl = addedTrack?.info?.uri;
-            const safeTitle = title.replace(/\[/g, '(').replace(/\]/g, ')');
-            const titleText = trackUrl && /^https?:\/\//i.test(trackUrl)
-                ? '**[' + safeTitle + '](' + trackUrl + ')**'
-                : '**' + safeTitle + '**';
-            const successTitle = isPlaylist ? t.success.titlePlaylist : t.success.titleTrack;
-            const titleIcon = isPlaylist ? (getEmoji('playlist') || '📚') : (getEmoji('music') || '🎵');
-            const addedIcon = isPlaylist ? (getEmoji('playlist') || '📚') : (getEmoji('success') || '✅');
-            const statusIcon = player.playing ? (getEmoji('play') || '▶️') : (getEmoji('pause') || '⏸️');
-            const statusText = stripLeadingIcons(player.playing ? t.success.nowPlaying : t.success.queueReady);
-            const successContainer = buildPaleCard(
-                `${titleIcon} ${sanitizeTitle(successTitle, 'Play')}`,
-                [
-                    `### ${addedIcon} Added` + '\n' +
-                    (isPlaylist
-                        ? t.success.playlistAdded.replace('{count}', queuedTracks)
-                        : t.success.trackAdded),
-                    `### ${statusIcon} Status` + '\n' +
-                    statusText
-                ]
-            );
+                        : minutes + ':' + String(seconds).padStart(2, '0'))
+                    : 'Unknown');
+            const position = Math.max(1, player.queue.length);
+            const title = String(trackInfo.title || query).slice(0, 180).replace(/\\[/g, '(').replace(/\\]/g, ')');
+            const trackUrl = trackInfo.uri;
+            const author = String(trackInfo.author || 'Unknown Artist').slice(0, 180);
+            const thumbnail = /^https?:\\/\\//i.test(trackInfo.thumbnail || '')
+                ? trackInfo.thumbnail
+                : (trackInfo.identifier ? `https://img.youtube.com/vi/${trackInfo.identifier}/hqdefault.jpg` : null);
+            const container = new (require('discord.js').ContainerBuilder)();
+            if (isPlaylist) {
+                const addedCount = queuedTracks || (tracksToQueue.length ? Math.min(tracksToQueue.length, maxTracks) : 0);
+                const firstPosition = Math.max(1, player.queue.length - addedCount + 1);
+                const playlistName = String(trackInfo.playlistName || 'Playlist').slice(0, 100);
+                const playlistUrl = /^https?:\\/\\//i.test(query) ? query : null;
+                const playlistLabel = playlistUrl ? `[${playlistName}](${playlistUrl})` : playlistName;
+                container.addTextDisplayComponents((textDisplay) => textDisplay.setContent(
+                    `### Playlist Enqueued\\nAdded playlist **${playlistLabel}** with **${addedCount}** tracks to the queue.\\n\\n• Requested by <@${interaction.user.id}>\\n• Position \`#${firstPosition} - #${player.queue.length}\``
+                ));
+            } else {
+                const linkedTitle = trackUrl && /^https?:\\/\\//i.test(trackUrl) ? `[${title}](${trackUrl})` : title;
+                const section = new (require('discord.js').SectionBuilder)()
+                    .addTextDisplayComponents((textDisplay) => textDisplay.setContent(
+                        `### Track Enqueued\\nAdded **${linkedTitle}** by **${author}** to the queue.\\n\\n• Requested by <@${interaction.user.id}>\\n• Duration \`${duration}\`\\n• Position \`#${position}\``
+                    ));
+                if (thumbnail) {
+                    section.setThumbnailAccessory(new (require('discord.js').ThumbnailBuilder)().setURL(thumbnail));
+                }
+                container.addSectionComponents(section);
+            }
 
             const message = await interaction.editReply({
-                components: [successContainer],
+                components: [container],
                 flags: MessageFlags.IsComponentsV2,
                 fetchReply: true
             });
-
-            setTimeout(() => {
-                message.delete().catch(() => {});
-            }, 3000);
+            setTimeout(() => message.delete().catch(() => {}), 5000);
 
         } catch (error) {
             if (typeof cleanupUnstartedPlayer === 'function') {
