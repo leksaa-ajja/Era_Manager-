@@ -116,6 +116,7 @@ module.exports = async (client, interaction) => {
         if (selected === '__clear__') {
           await player.filters.clearFilters();
           await interaction.followUp({ content: '🧹 All audio filters have been cleared.', flags: MessageFlags.Ephemeral });
+          await require('../utils/musicControlPanel').refreshMusicControlPanel(client, interaction.guildId, player).catch(() => {});
           return;
         }
         if (!await applySonicFilter(player, selected)) {
@@ -286,6 +287,7 @@ module.exports = async (client, interaction) => {
         console.error('[ MUSIC PANEL ] Control failed:', error);
         await notify('That control could not be applied. Please try again.');
       }
+      await require('../utils/musicControlPanel').refreshMusicControlPanel(client, interaction.guildId, client.riffy?.players?.get(interaction.guildId)).catch(() => {});
       return;
     }
 
