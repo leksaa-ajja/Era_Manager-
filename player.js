@@ -434,8 +434,6 @@ async function initializePlayer(client) {
             return;
         }
 
-        setTimeout(() => require('./utils/musicControlPanel').refreshMusicControlPanel(client, player.guildId).catch(() => {}), 250);
-
         if (client.statusManager && track.info.title) {
             await client.statusManager.onTrackStart(player.guildId).catch(() => {});
         }
@@ -536,7 +534,6 @@ async function initializePlayer(client) {
         console.log(`[ MUSIC DEBUG ] trackEnd guild=${player?.guildId || 'unknown'} title="${track?.info?.title || 'unknown'}" reason=${payload?.reason || payload?.type || 'unknown'} queue=${player?.queue?.length ?? 'unknown'}`);
         const guildId = player.guildId;
         clearTrackMediaCache(guildId);
-        setTimeout(() => require('./utils/musicControlPanel').refreshMusicControlPanel(client, guildId).catch(() => {}), 900);
         
         if (client.statusManager) {
             await client.statusManager.onTrackEnd(guildId).catch(() => {});
@@ -561,7 +558,6 @@ async function initializePlayer(client) {
     });
 
     client.riffy.on("playerDisconnect", async (player) => {
-        setTimeout(() => require("./utils/musicControlPanel").refreshMusicControlPanel(client, player.guildId, null).catch(() => {}), 500);
         console.warn(`[ VOICE DEBUG ] playerDisconnect guild=${player?.guildId || 'unknown'} channel=${player?.voiceChannel || 'unknown'}`);
         const guildId = player.guildId;
         clearTrackMediaCache(guildId);
@@ -575,7 +571,6 @@ async function initializePlayer(client) {
     });
 
     client.riffy.on("queueEnd", async (player) => {
-        setTimeout(() => require("./utils/musicControlPanel").refreshMusicControlPanel(client, player.guildId).catch(() => {}), 1400);
         const channel = client.channels.cache.get(player.textChannel);
         const guildId = player.guildId;
         clearTrackMediaCache(guildId);
