@@ -366,7 +366,7 @@ module.exports = {
                 flags: MessageFlags.IsComponentsV2,
                 fetchReply: true
             });
-            setTimeout(() => message.delete().catch(() => {}), 5000);
+            // Keep Track Enqueued / Playlist Enqueued confirmations in the channel.
 
         } catch (error) {
             if (typeof cleanupUnstartedPlayer === 'function') {
