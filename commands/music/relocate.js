@@ -32,7 +32,7 @@ module.exports = {
             if (!settings?.twentyfoursevenChannelId) {
                 return interaction.editReply({
                     components: [buildPaleCard('24/7 Mode Required', [
-                        `${warning} 24/7 mode is not enabled in this server. Connect Sonic to a voice channel and enable it with `/247` first.`
+                        `${warning} 24/7 mode is not enabled in this server. Connect Sonic to a voice channel and enable it with \`/247\` first.`
                     ])],
                     flags: MessageFlags.IsComponentsV2
                 });
@@ -46,7 +46,7 @@ module.exports = {
             if (!voiceChannel?.isVoiceBased?.()) {
                 return interaction.editReply({
                     components: [buildPaleCard('Saved Voice Channel Unavailable', [
-                        `${warning} The saved 24/7 voice channel is no longer available. Re-enable `/247` in the channel Sonic should use.`
+                        `${warning} The saved 24/7 voice channel is no longer available. Re-enable \`/247\` in the channel Sonic should use.`
                     ])],
                     flags: MessageFlags.IsComponentsV2
                 });
@@ -85,7 +85,7 @@ module.exports = {
             if (!relocated) {
                 return interaction.editReply({
                     components: [buildPaleCard('Relocation Failed', [
-                        `${warning} Sonic could not reconnect to <#${voiceChannelId}>. Check its voice permissions and try `/relocate` again.`
+                        `${warning} Sonic could not reconnect to <#${voiceChannelId}>. Check its voice permissions and try \`/relocate\` again.`
                     ])],
                     flags: MessageFlags.IsComponentsV2
                 });
