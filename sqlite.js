@@ -161,6 +161,16 @@ async function get247Settings(guildId) {
   return settings?.twentyfourseven === true && settings?.twentyfoursevenChannelId
     ? settings : null;
 }
+async function setRelocateSettings(guildId, voiceChannelId, textChannelId = null) {
+  const current = await getAutoplaySettings(String(guildId));
+  const next = { guildId: String(guildId), ...current, relocateChannelId: String(voiceChannelId), relocateTextChannelId: textChannelId ? String(textChannelId) : null, relocateUpdatedAt: new Date().toISOString() };
+  await autoplayCollection.updateOne({ guildId: String(guildId) }, { $set: next }, { upsert: true });
+  return next;
+}
+async function getRelocateSettings(guildId) {
+  const settings = await getAutoplaySettings(String(guildId));
+  return settings?.relocateChannelId ? settings : null;
+}
 async function getAll247Settings() {
   return (await autoplayCollection.find({ twentyfourseven: true }).toArray())
     .filter(settings => settings?.guildId && settings?.twentyfoursevenChannelId);
@@ -205,6 +215,6 @@ function closeDatabase() { database.close(); }
 
 module.exports = {
   connectToDatabase, playlistCollection, autoplayCollection,
-  getLanguageCollection, setAutoplaySetting, getAutoplaySettings, set247Settings, get247Settings, getAll247Settings,
+  getLanguageCollection, setAutoplaySetting, getAutoplaySettings, set247Settings, get247Settings, getAll247Settings, setRelocateSettings, getRelocateSettings,
   grantPrefixUser, hasPrefixAccess, getClaimAccess, claimAccess, getAccessPanel, saveAccessPanel, closeDatabase, databasePath
 };
