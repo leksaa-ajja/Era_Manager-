@@ -7,6 +7,7 @@ const { checkVoiceChannel: checkVC } = require('../../utils/voiceChannelCheck.js
 const { getLavalinkManager } = require('../../lavalink.js');
 const { getLang } = require('../../utils/languageLoader');
 const { getEmoji } = require('../../UI/emojis/emoji');
+const { getAutoplaySettings } = require('../../sqlite');
 const requesters = new Map();
 
 const data = new SlashCommandBuilder()
@@ -97,6 +98,12 @@ module.exports = {
                     5000
                 );
             }
+            const guildSettings = await getAutoplaySettings(interaction.guildId).catch(() => ({}));
+            const defaultSource = guildSettings?.defaultSource === 'spotify' ? 'spotify' : 'youtube';
+            const searchQuery = /^https?:\\/\\//i.test(query) || /^(ytsearch|ytmsearch|spsearch):/i.test(query)
+                ? query
+                : `${defaultSource === 'spotify' ? 'spsearch' : 'ytsearch'}:${query}`;
+
             const existingPlayer = client.riffy.players.get(interaction.guildId);
             const voiceCheck = await checkVC(interaction, existingPlayer);
             if (!voiceCheck.allowed) {
@@ -225,7 +232,7 @@ module.exports = {
             } else {
                 let resolve;
                 try {
-                    resolve = await client.riffy.resolve({ query, requester: interaction.user.username });
+                    resolve = await client.riffy.resolve({ query: searchQuery, requester: interaction.user.username });
                 } catch (err) {
                     const msg = err?.message || '';
                     if (msg.includes('fetch failed') || msg.includes('No nodes are available') || (err.cause && err.cause.code === 'ECONNREFUSED')) {
