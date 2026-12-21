@@ -23,6 +23,21 @@ function resolveCommandName(name) {
 
 function buildOptions(command, tokens, message) {
     const definitions = command.data.toJSON().options || [];
+    if (command.data.name === 'set') {
+        const values = new Map();
+        const subcommand = String(tokens.shift() || '').toLowerCase();
+        const raw = tokens[0] || '';
+        const id = String(raw).match(/\\d{15,}/)?.[0];
+        const channel = id ? message.guild.channels.cache.get(id) : null;
+        if (subcommand === 'relocate' && channel) values.set('channel', channel);
+        return {
+            data: [...values.entries()].map(([name, value]) => ({ name, value })),
+            getString: name => values.get(name) ?? null,
+            getChannel: name => values.get(name) ?? null,
+            getSubcommand: () => subcommand,
+            getSubcommandGroup: () => null
+        };
+    }
     const values = new Map();
     let cursor = 0;
 
