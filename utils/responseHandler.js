@@ -59,7 +59,7 @@ function buildPaleCard(title, sections = []) {
     const container = new ContainerBuilder()
         .addTextDisplayComponents((textDisplay) => textDisplay.setContent(`## ${withTitleIcon(title, 'Response')}`));
 
-    for (const section of sections) {
+    for (const section of sections.filter((value) => String(value ?? '').trim().length > 0)) {
         container
             .addSeparatorComponents((separator) => separator)
             .addTextDisplayComponents((textDisplay) => textDisplay.setContent(section));
