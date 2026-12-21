@@ -1,4 +1,4 @@
-const { get247Settings, getAll247Settings } = require('../sqlite');
+const { get247Settings, getAll247Settings, getRelocateSettings } = require('../sqlite');
 
 const reconnecting = new Set();
 
@@ -17,7 +17,8 @@ async function ensure247Connection(client, guildId, options = {}) {
         const guild = client.guilds.cache.get(key) || await client.guilds.fetch(key).catch(() => null);
         if (!guild) return false;
 
-        const voiceChannelId = String(settings.twentyfoursevenChannelId);
+        const relocateSettings = await getRelocateSettings(key);
+        const voiceChannelId = String(relocateSettings?.relocateChannelId || settings.twentyfoursevenChannelId);
         const voiceChannel = guild.channels.cache.get(voiceChannelId)
             || await guild.channels.fetch(voiceChannelId).catch(() => null);
         if (!voiceChannel || !voiceChannel.isVoiceBased?.()) {
@@ -37,14 +38,16 @@ async function ensure247Connection(client, guildId, options = {}) {
         }
 
         let player = client.riffy?.players?.get(key);
-        if (player && !player.destroyed && player.voiceChannel === voiceChannelId && !options.force) return true;
-        if (player && !player.destroyed) {
-            try { await player.destroy(); } catch (error) {
-                console.warn(`[ 24/7 ] Could not replace old player in guild=${key}: ${error.message}`);
-            }
+        if (player && !player.destroyed && player.voiceChannel === voiceChannelId) return true;
+        if (player && !player.destroyed && typeof player.setVoiceChannel === 'function') {
+            await player.setVoiceChannel(voiceChannelId);
+            const preferredTextId = relocateSettings?.relocateTextChannelId || settings.twentyfoursevenTextChannelId;
+            if (preferredTextId && typeof player.setTextChannel === 'function') await player.setTextChannel(String(preferredTextId));
+            console.log(`[ 24/7 ] Rejoined preferred saved voice channel=${voiceChannelId} guild=${key} without replacing the player.`);
+            return true;
         }
 
-        let textChannelId = settings.twentyfoursevenTextChannelId;
+        let textChannelId = relocateSettings?.relocateTextChannelId || settings.twentyfoursevenTextChannelId;
         let textChannel = textChannelId
             ? (guild.channels.cache.get(String(textChannelId)) || await guild.channels.fetch(String(textChannelId)).catch(() => null))
             : null;
