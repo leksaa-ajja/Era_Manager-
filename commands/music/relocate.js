@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getEmoji } = require('../../UI/emojis/emoji');
-const { get247Settings } = require('../../sqlite');
+const { get247Settings, getRelocateSettings } = require('../../sqlite');
 const { ensure247Connection } = require('../../utils/247Voice');
 const { safeDeferReply, buildPaleCard, handleCommandError } = require('../../utils/responseHandler');
 
@@ -26,10 +26,11 @@ module.exports = {
             if (!deferred && !interaction.deferred && !interaction.replied) return;
 
             const settings = await get247Settings(interaction.guildId);
+            const relocateSettings = await getRelocateSettings(interaction.guildId);
             const success = getEmoji('success', client) || '✅';
             const warning = getEmoji('warning', client) || '⚠️';
 
-            if (!settings?.twentyfoursevenChannelId) {
+            if (!relocateSettings?.relocateChannelId && !settings?.twentyfoursevenChannelId) {
                 return interaction.editReply({
                     components: [buildPaleCard('24/7 Mode Required', [
                         `${warning} 24/7 mode is not enabled in this server. Connect Sonic to a voice channel and enable it with \`/247\` first.`
@@ -38,7 +39,7 @@ module.exports = {
                 });
             }
 
-            const voiceChannelId = String(settings.twentyfoursevenChannelId);
+            const voiceChannelId = String(relocateSettings?.relocateChannelId || settings?.twentyfoursevenChannelId);
             const guild = interaction.guild;
             const voiceChannel = guild.channels.cache.get(voiceChannelId)
                 || await guild.channels.fetch(voiceChannelId).catch(() => null);
@@ -69,14 +70,17 @@ module.exports = {
                 if (player && !player.destroyed && typeof player.setVoiceChannel === 'function') {
                     // Prefer moving the existing player so its current track and queue are preserved.
                     await player.setVoiceChannel(voiceChannelId);
-                    if (typeof player.setTextChannel === 'function' && settings.twentyfoursevenTextChannelId) {
-                        await player.setTextChannel(String(settings.twentyfoursevenTextChannelId));
-                    }
+                    const preferredTextId = relocateSettings?.relocateTextChannelId || settings?.twentyfoursevenTextChannelId || interaction.channelId;
+                    if (typeof player.setTextChannel === 'function' && preferredTextId) await player.setTextChannel(String(preferredTextId));
                     relocated = await waitForSavedChannel(guild, voiceChannelId, 10000);
                 } else {
                     // Retry briefly if the automatic 24/7 voice-state handler is already reconnecting.
                     for (let attempt = 0; attempt < 8 && !relocated; attempt++) {
-                        await ensure247Connection(client, interaction.guildId, { force: true });
+                        if (settings?.twentyfourseven) {
+                            await ensure247Connection(client, interaction.guildId, { force: true });
+                        } else if (client.riffy?.createConnection) {
+                            client.riffy.createConnection({ guildId: String(interaction.guildId), voiceChannel: voiceChannelId, textChannel: String(interaction.channelId), deaf: true });
+                        }
                         relocated = await waitForSavedChannel(guild, voiceChannelId, 1800);
                     }
                 }
@@ -91,10 +95,10 @@ module.exports = {
                 });
             }
 
-            const textChannelId = settings.twentyfoursevenTextChannelId;
+            const textChannelId = relocateSettings?.relocateTextChannelId || settings?.twentyfoursevenTextChannelId || interaction.channelId;
             const textChannel = textChannelId ? `<#${textChannelId}>` : 'the configured text channel';
             const card = buildPaleCard('Player Relocated', [
-                `${success} Successfully relocated the player to <#${voiceChannelId}> with the associated text channel set to ${textChannel}. Playback can continue in the saved 24/7 voice channel.`
+                `${success} Successfully relocated the player to <#${voiceChannelId}> with the associated text channel set to ${textChannel}. The Relocate destination is saved independently; 24/7 reconnects will prefer this channel whenever 24/7 mode is enabled.`
             ]);
             return interaction.editReply({ components: [card], flags: MessageFlags.IsComponentsV2 });
         } catch (error) {
