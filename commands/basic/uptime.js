@@ -10,68 +10,155 @@ const { safeDeferReply, buildPaleCard, handleCommandError } = require('../../uti
 
 const data = new SlashCommandBuilder()
   .setName('uptime')
-  .setDescription('Show Sonic uptime information');
+  .setDescription('Show Sonic uptime and live system statistics');
 
-function duration(ms) {
-  let seconds = Math.max(0, Math.floor(ms / 1000));
-  const days = Math.floor(seconds / 86400); seconds %= 86400;
-  const hours = Math.floor(seconds / 3600); seconds %= 3600;
-  const minutes = Math.floor(seconds / 60); seconds %= 60;
+const EMOJI_FALLBACKS = {
+  uptime: '⏱️',
+  ping: '📡',
+  servers: '🌐',
+  users: '👥',
+  info: 'ℹ️',
+  cloud: '☁️',
+  success: '✅',
+  settings: '⚙️',
+  volume: '🧠'
+};
+
+function emoji(key, client) {
+  return getEmoji(key, client) || EMOJI_FALLBACKS[key] || '•';
+}
+
+function formatDuration(ms) {
+  let seconds = Math.max(0, Math.floor(Number(ms) / 1000) || 0);
+  const days = Math.floor(seconds / 86400);
+  seconds %= 86400;
+  const hours = Math.floor(seconds / 3600);
+  seconds %= 3600;
+  const minutes = Math.floor(seconds / 60);
+  seconds %= 60;
+
   return [
-    days && days + 'd',
-    hours && hours + 'h',
-    minutes && minutes + 'm',
-    seconds + 's'
-  ].filter(Boolean).join(' ');
+    days ? `${days} day${days === 1 ? '' : 's'}` : null,
+    hours ? `${hours} hour${hours === 1 ? '' : 's'}` : null,
+    minutes ? `${minutes} minute${minutes === 1 ? '' : 's'}` : null,
+    `${seconds} second${seconds === 1 ? '' : 's'}`
+  ].filter(Boolean).join(', ');
 }
 
-function emoji(key, client, fallback) {
-  return getEmoji(key, client) || fallback;
-}
-
-function uptimeCard(client) {
+function collectStats(client) {
   const uptime = Math.max(0, Number(client.uptime) || 0);
-  const started = Math.floor((Date.now() - uptime) / 1000);
-  return buildPaleCard('Sonic Uptime', [
-    `${emoji('uptime', client, '⏱️')} **Bot Uptime**\n${duration(uptime)}`,
-    `${emoji('calendar', client, '🗓️')} **Started**\n<t:${started}:F> • <t:${started}:R>`,
-    `${emoji('ping', client, '📡')} **Gateway Ping**\n${Math.max(0, Math.round(client.ws?.ping ?? 0))} ms`,
-    'Select **View Snapshot** below to inspect Sonic\'s live runtime details.'
+  const startedAt = Math.floor((Date.now() - uptime) / 1000);
+  const guilds = client.guilds?.cache;
+  const serverCount = guilds?.size || 0;
+  const memberCount = guilds
+    ? guilds.reduce((total, guild) => total + (Number(guild.memberCount) || 0), 0)
+    : 0;
+
+  return {
+    uptime,
+    startedAt,
+    serverCount,
+    memberCount,
+    ping: Math.max(0, Math.round(Number(client.ws?.ping) || 0))
+  };
+}
+
+function buildUptimeCard(client) {
+  const stats = collectStats(client);
+  const botName = client.user?.username || 'Sonic';
+  const botTag = client.user?.tag || botName;
+  const botId = client.user?.id || 'Unavailable';
+
+  return buildPaleCard(`${emoji('uptime', client)} Sonic Uptime`, [
+    [
+      `**${botName} is online and operational.**`,
+      'Here is the current live status of the bot.'
+    ].join('\\n'),
+    [
+      `${emoji('success', client)} **System Status**`,
+      '`ONLINE`'
+    ].join('\\n'),
+    [
+      `${emoji('uptime', client)} **Bot Uptime**`,
+      formatDuration(stats.uptime)
+    ].join('\\n'),
+    [
+      `${emoji('info', client)} **Started At**`,
+      `<t:${stats.startedAt}:F> • <t:${stats.startedAt}:R>`
+    ].join('\\n'),
+    [
+      `${emoji('ping', client)} **Gateway Latency**`,
+      `${stats.ping} ms`
+    ].join('\\n'),
+    [
+      `${emoji('servers', client)} **Server Count**`,
+      stats.serverCount.toLocaleString()
+    ].join('\\n'),
+    [
+      `${emoji('users', client)} **Cached Members**`,
+      stats.memberCount.toLocaleString()
+    ].join('\\n'),
+    [
+      `${emoji('info', client)} **Bot Information**`,
+      `Username: **${botTag}**`,
+      `Bot ID: \`${botId}\``
+    ].join('\\n'),
+    'Use the **View Snapshot** menu below to open the detailed runtime snapshot.'
   ]);
 }
 
-function snapshotCard(client) {
-  const uptime = Math.max(0, Number(client.uptime) || 0);
-  const started = Math.floor((Date.now() - uptime) / 1000);
+function buildSnapshotCard(client) {
+  const stats = collectStats(client);
   const memory = process.memoryUsage();
-  const toMB = bytes => (bytes / 1024 / 1024).toFixed(1) + ' MB';
-  const guildCount = client.guilds?.cache?.size ?? 0;
-  const userCount = client.guilds?.cache?.reduce((total, guild) => total + (guild.memberCount || 0), 0) ?? 0;
-  const ping = Math.max(0, Math.round(client.ws?.ping ?? 0));
+  const mb = value => `${(value / 1024 / 1024).toFixed(2)} MB`;
+  const capturedAt = Math.floor(Date.now() / 1000);
 
-  return buildPaleCard('Sonic Runtime Snapshot', [
-    `${emoji('uptime', client, '⏱️')} **Process Uptime**\n${duration(uptime)}`,
-    `${emoji('calendar', client, '🗓️')} **Process Started**\n<t:${started}:F> • <t:${started}:R>`,
-    `${emoji('ping', client, '📡')} **Gateway Latency**\n${ping} ms`,
-    `${emoji('server', client, '🖥️')} **Runtime**\nNode.js ${process.version} • ${process.platform} • ${process.arch}`,
-    `${emoji('memory', client, '🧠')} **Memory Usage**\nRSS: ${toMB(memory.rss)} • Heap: ${toMB(memory.heapUsed)} / ${toMB(memory.heapTotal)}`,
-    `${emoji('server', client, '🌐')} **Discord Network**\nServers: ${guildCount.toLocaleString()} • Cached Members: ${userCount.toLocaleString()}`,
-    `Snapshot captured <t:${Math.floor(Date.now() / 1000)}:R>.`
+  return buildPaleCard(`${emoji('info', client)} Sonic Runtime Snapshot`, [
+    [
+      '**Live process diagnostics**',
+      `Snapshot captured <t:${capturedAt}:F> • <t:${capturedAt}:R>`
+    ].join('\\n'),
+    [
+      `${emoji('uptime', client)} **Process Uptime**`,
+      formatDuration(stats.uptime),
+      `Started <t:${stats.startedAt}:F>`
+    ].join('\\n'),
+    [
+      `${emoji('settings', client)} **Runtime Environment**`,
+      `Node.js: \`${process.version}\``,
+      `Platform: \`${process.platform}\` • Architecture: \`${process.arch}\``
+    ].join('\\n'),
+    [
+      `${emoji('volume', client)} **Memory Usage**`,
+      `RSS: **${mb(memory.rss)}**`,
+      `Heap Used: **${mb(memory.heapUsed)}** / ${mb(memory.heapTotal)}`,
+      `External: **${mb(memory.external)}**`
+    ].join('\\n'),
+    [
+      `${emoji('ping', client)} **Discord Connection**`,
+      `Gateway Latency: **${stats.ping} ms**`,
+      `Servers: **${stats.serverCount.toLocaleString()}**`,
+      `Cached Members: **${stats.memberCount.toLocaleString()}**`
+    ].join('\\n')
   ]);
 }
 
-function snapshotMenu(client, interactionId) {
+function buildSnapshotMenu(client, commandId) {
+  const option = new StringSelectMenuOptionBuilder()
+    .setLabel('View Snapshot')
+    .setDescription('Open detailed uptime, runtime and memory statistics')
+    .setValue('snapshot');
+
+  const menuEmoji = getEmoji('uptime', client);
+  if (menuEmoji) {
+    try { option.setEmoji(menuEmoji); } catch (_) {}
+  }
+
   return new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
-      .setCustomId(`sonic_uptime_snapshot:${interactionId}`)
+      .setCustomId(`sonic_uptime_snapshot:${commandId}`)
       .setPlaceholder('View Snapshot')
-      .addOptions(
-        new StringSelectMenuOptionBuilder()
-          .setLabel('View Snapshot')
-          .setDescription('Show live runtime, memory and Discord statistics')
-          .setValue('snapshot')
-          .setEmoji(getEmoji('uptime', client) || '⏱️')
-      )
+      .addOptions(option)
   );
 }
 
@@ -80,30 +167,35 @@ module.exports = {
   run: async (client, interaction) => {
     try {
       await safeDeferReply(interaction);
-      const row = snapshotMenu(client, interaction.id);
+      const customId = `sonic_uptime_snapshot:${interaction.id}`;
+      const row = buildSnapshotMenu(client, interaction.id);
+
       const response = await interaction.editReply({
-        components: [uptimeCard(client), row],
+        components: [buildUptimeCard(client), row],
         flags: MessageFlags.IsComponentsV2,
         fetchReply: true
       });
 
       const collector = response.createMessageComponentCollector({
         time: 300000,
-        filter: i => i.user.id === interaction.user.id &&
-          i.customId === `sonic_uptime_snapshot:${interaction.id}`
+        filter: component => component.user.id === interaction.user.id &&
+          component.customId === customId
       });
 
-      collector.on('collect', async componentInteraction => {
-        if (componentInteraction.values?.[0] !== 'snapshot') return;
-        await componentInteraction.update({
-          components: [snapshotCard(client), row],
+      collector.on('collect', async component => {
+        if (component.values?.[0] !== 'snapshot') return;
+        await component.update({
+          components: [buildSnapshotCard(client), row],
           flags: MessageFlags.IsComponentsV2
         });
       });
 
       collector.on('end', () => {
         row.components[0].setDisabled(true);
-        response.edit({ components: [snapshotCard(client), row], flags: MessageFlags.IsComponentsV2 }).catch(() => {});
+        response.edit({
+          components: [buildUptimeCard(client), row],
+          flags: MessageFlags.IsComponentsV2
+        }).catch(() => {});
       });
 
       return response;
