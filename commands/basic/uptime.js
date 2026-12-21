@@ -103,7 +103,7 @@ module.exports = {
 
       collector.on('end', () => {
         row.components[0].setDisabled(true);
-        response.edit({ components: [uptimeCard(client), row], flags: MessageFlags.IsComponentsV2 }).catch(() => {});
+        response.edit({ components: [snapshotCard(client), row], flags: MessageFlags.IsComponentsV2 }).catch(() => {});
       });
 
       return response;
