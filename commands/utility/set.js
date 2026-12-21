@@ -51,7 +51,6 @@ module.exports = {
             return interaction.editReply({
                 components: [buildPaleCard('Relocate Channel Updated', [
                     `${success} Preferred Relocate channel saved as <#${channel.id}>.`,
-                    '',
                     `Use \`/relocate\`, \`?relocate\`, or \`@Sonic relocate\` to move Sonic there.`,
                     'When 24/7 mode is enabled, automatic reconnects will also prefer this channel. Your 24/7 setting remains enabled.'
                 ])],
