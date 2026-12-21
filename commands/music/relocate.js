@@ -6,7 +6,7 @@ const { safeDeferReply, buildPaleCard, handleCommandError } = require('../../uti
 
 const data = new SlashCommandBuilder()
     .setName('relocate')
-    .setDescription('Return Sonic to its saved 24/7 voice channel');
+    .setDescription('Move Sonic to the configured Relocate voice channel');
 
 async function waitForSavedChannel(guild, channelId, timeoutMs = 12000) {
     const started = Date.now();
