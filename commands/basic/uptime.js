@@ -73,36 +73,36 @@ function buildUptimeCard(client) {
     [
       `**${botName} is online and operational.**`,
       'Here is the current live status of the bot.'
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('success', client)} **System Status**`,
       '`ONLINE`'
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('uptime', client)} **Bot Uptime**`,
       formatDuration(stats.uptime)
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('info', client)} **Started At**`,
       `<t:${stats.startedAt}:F> • <t:${stats.startedAt}:R>`
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('ping', client)} **Gateway Latency**`,
       `${stats.ping} ms`
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('servers', client)} **Server Count**`,
       stats.serverCount.toLocaleString()
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('users', client)} **Cached Members**`,
       stats.memberCount.toLocaleString()
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('info', client)} **Bot Information**`,
       `Username: **${botTag}**`,
       `Bot ID: \`${botId}\``
-    ].join('\\n'),
+    ].join('\n'),
     'Use the **View Snapshot** menu below to open the detailed runtime snapshot.'
   ]);
 }
@@ -117,29 +117,29 @@ function buildSnapshotCard(client) {
     [
       '**Live process diagnostics**',
       `Snapshot captured <t:${capturedAt}:F> • <t:${capturedAt}:R>`
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('uptime', client)} **Process Uptime**`,
       formatDuration(stats.uptime),
       `Started <t:${stats.startedAt}:F>`
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('settings', client)} **Runtime Environment**`,
       `Node.js: \`${process.version}\``,
       `Platform: \`${process.platform}\` • Architecture: \`${process.arch}\``
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('volume', client)} **Memory Usage**`,
       `RSS: **${mb(memory.rss)}**`,
       `Heap Used: **${mb(memory.heapUsed)}** / ${mb(memory.heapTotal)}`,
       `External: **${mb(memory.external)}**`
-    ].join('\\n'),
+    ].join('\n'),
     [
       `${emoji('ping', client)} **Discord Connection**`,
       `Gateway Latency: **${stats.ping} ms**`,
       `Servers: **${stats.serverCount.toLocaleString()}**`,
       `Cached Members: **${stats.memberCount.toLocaleString()}**`
-    ].join('\\n')
+    ].join('\n')
   ]);
 }
 
