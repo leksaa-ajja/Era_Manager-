@@ -100,7 +100,7 @@ module.exports = {
             }
             const guildSettings = await getAutoplaySettings(interaction.guildId).catch(() => ({}));
             const defaultSource = guildSettings?.defaultSource === 'spotify' ? 'spotify' : 'youtube';
-            const searchQuery = /^https?:\\/\\//i.test(query) || /^(ytsearch|ytmsearch|spsearch):/i.test(query)
+            const searchQuery = /^https?:\/\//i.test(query) || /^(ytsearch|ytmsearch|spsearch):/i.test(query)
                 ? query
                 : `${defaultSource === 'spotify' ? 'spsearch' : 'ytsearch'}:${query}`;
 
