@@ -64,7 +64,7 @@ module.exports = {
                     `${success} ${icon} Default music source is now **${source.label}**.`,
                     previous,
                     'Direct track and playlist links are still passed to Lavalink for URL resolution.',
-                    `Search prefix: \`${source.prefix}:\``
+                    platform === 'all' ? 'Search mode: all configured sources.' : `Search prefix: \`${source.prefix}:\``
                 ])],
                 flags: MessageFlags.IsComponentsV2
             });
