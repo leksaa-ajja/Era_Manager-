@@ -99,10 +99,12 @@ module.exports = {
                 );
             }
             const guildSettings = await getAutoplaySettings(interaction.guildId).catch(() => ({}));
-            const defaultSource = guildSettings?.defaultSource === 'spotify' ? 'spotify' : 'youtube';
-            const searchQuery = /^https?:\/\//i.test(query) || /^(ytsearch|ytmsearch|spsearch):/i.test(query)
+            const sourcePrefixes = { youtube: 'ytsearch', youtubemusic: 'ytmsearch', soundcloud: 'scsearch', bandcamp: 'bcsearch', spotify: 'spsearch', applemusic: 'amsearch', deezer: 'dzsearch', tidal: 'tdsearch', qobuz: 'qbsearch', jiosaavn: 'jssearch', gaana: 'gaanasearch', amazonmusic: 'amzsearch', audiomack: 'admsearch', pandora: 'pdsearch' };
+            const defaultSource = guildSettings?.defaultSource || 'youtube';
+            const defaultPrefix = sourcePrefixes[defaultSource] || 'ytsearch';
+            const searchQuery = /^https?:\/\//i.test(query) || /^[a-z][a-z0-9_-]*:/i.test(query)
                 ? query
-                : `${defaultSource === 'spotify' ? 'spsearch' : 'ytsearch'}:${query}`;
+                : `${defaultPrefix}:${query}`;
 
             const existingPlayer = client.riffy.players.get(interaction.guildId);
             const voiceCheck = await checkVC(interaction, existingPlayer);
@@ -238,7 +240,7 @@ module.exports = {
                     if (msg.includes('fetch failed') || msg.includes('No nodes are available') || (err.cause && err.cause.code === 'ECONNREFUSED')) {
                         await nodeManager.reconnectNodesNow?.(5000).catch(() => {});
                         await nodeManager.ensureNodeAvailable();
-                        resolve = await client.riffy.resolve({ query, requester: interaction.user.username });
+                        resolve = await client.riffy.resolve({ query: searchQuery, requester: interaction.user.username });
                     } else {
                         throw err;
                     }
