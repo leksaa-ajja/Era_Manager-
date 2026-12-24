@@ -237,6 +237,9 @@ module.exports = {
             } else {
                 let resolve = null;
                 let lastResolveError = null;
+                const allSourceSearch = defaultSource === 'all' && searchQueries.length > 1;
+                const combinedTracks = [];
+                const seenTrackIds = new Set();
                 for (const candidateQuery of searchQueries) {
                     try {
                         const candidate = await client.riffy.resolve({
@@ -244,8 +247,16 @@ module.exports = {
                             requester: interaction.user.username
                         });
                         if (candidate && Array.isArray(candidate.tracks) && candidate.tracks.length > 0) {
-                            resolve = candidate;
-                            break;
+                            if (!allSourceSearch) {
+                                resolve = candidate;
+                                break;
+                            }
+                            for (const track of candidate.tracks) {
+                                const trackId = track?.info?.uri || track?.info?.identifier || track?.info?.title;
+                                if (!trackId || seenTrackIds.has(trackId)) continue;
+                                seenTrackIds.add(trackId);
+                                combinedTracks.push(track);
+                            }
                         }
                     } catch (err) {
                         lastResolveError = err;
@@ -256,6 +267,9 @@ module.exports = {
                         }
                         // A missing/disabled source should not prevent trying the next source.
                     }
+                }
+                if (allSourceSearch && combinedTracks.length) {
+                    resolve = { loadType: 'search', tracks: combinedTracks };
                 }
                 if (!resolve && lastResolveError && searchQueries.length === 1) throw lastResolveError;
 
