@@ -4,6 +4,7 @@ const { getEmoji } = require('../../UI/emojis/emoji');
 const { safeDeferReply, buildPaleCard, handleCommandError } = require('../../utils/responseHandler');
 
 const SOURCES = {
+    all: { label: 'All sources', prefix: null },
     youtube: { label: 'YouTube', prefix: 'ytsearch' },
     youtubemusic: { label: 'YouTube Music', prefix: 'ytmsearch' },
     soundcloud: { label: 'SoundCloud', prefix: 'scsearch' },
