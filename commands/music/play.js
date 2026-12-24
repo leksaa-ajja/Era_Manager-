@@ -102,9 +102,12 @@ module.exports = {
             const sourcePrefixes = { youtube: 'ytsearch', youtubemusic: 'ytmsearch', soundcloud: 'scsearch', bandcamp: 'bcsearch', spotify: 'spsearch', applemusic: 'amsearch', deezer: 'dzsearch', tidal: 'tdsearch', qobuz: 'qbsearch', jiosaavn: 'jssearch', gaana: 'gaanasearch', amazonmusic: 'amzsearch', audiomack: 'admsearch', pandora: 'pdsearch' };
             const defaultSource = guildSettings?.defaultSource || 'youtube';
             const defaultPrefix = sourcePrefixes[defaultSource] || 'ytsearch';
-            const searchQuery = /^https?:\/\//i.test(query) || /^[a-z][a-z0-9_-]*:/i.test(query)
+            const searchQuery = /^https?:\\/\\//i.test(query) || /^[a-z][a-z0-9_-]*:/i.test(query)
                 ? query
                 : `${defaultPrefix}:${query}`;
+            const searchQueries = !/^https?:\\/\\//i.test(query) && !/^[a-z][a-z0-9_-]*:/i.test(query) && defaultSource === 'all'
+                ? Object.values(sourcePrefixes).map(prefix => `${prefix}:${query}`)
+                : [searchQuery];
 
             const existingPlayer = client.riffy.players.get(interaction.guildId);
             const voiceCheck = await checkVC(interaction, existingPlayer);
@@ -232,19 +235,29 @@ module.exports = {
                     );
                 }
             } else {
-                let resolve;
-                try {
-                    resolve = await client.riffy.resolve({ query: searchQuery, requester: interaction.user.username });
-                } catch (err) {
-                    const msg = err?.message || '';
-                    if (msg.includes('fetch failed') || msg.includes('No nodes are available') || (err.cause && err.cause.code === 'ECONNREFUSED')) {
-                        await nodeManager.reconnectNodesNow?.(5000).catch(() => {});
-                        await nodeManager.ensureNodeAvailable();
-                        resolve = await client.riffy.resolve({ query: searchQuery, requester: interaction.user.username });
-                    } else {
-                        throw err;
+                let resolve = null;
+                let lastResolveError = null;
+                for (const candidateQuery of searchQueries) {
+                    try {
+                        const candidate = await client.riffy.resolve({
+                            query: candidateQuery,
+                            requester: interaction.user.username
+                        });
+                        if (candidate && Array.isArray(candidate.tracks) && candidate.tracks.length > 0) {
+                            resolve = candidate;
+                            break;
+                        }
+                    } catch (err) {
+                        lastResolveError = err;
+                        const msg = err?.message || '';
+                        if (msg.includes('fetch failed') || msg.includes('No nodes are available') || (err.cause && err.cause.code === 'ECONNREFUSED')) {
+                            await nodeManager.reconnectNodesNow?.(5000).catch(() => {});
+                            await nodeManager.ensureNodeAvailable().catch(() => {});
+                        }
+                        // A missing/disabled source should not prevent trying the next source.
                     }
                 }
+                if (!resolve && lastResolveError && searchQueries.length === 1) throw lastResolveError;
 
                 if (!resolve || typeof resolve !== 'object' || !Array.isArray(resolve.tracks)) {
                     await cleanupUnstartedPlayer();
